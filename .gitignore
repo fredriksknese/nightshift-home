@@ -5,3 +5,8 @@ PUBLISHING.md
 # Local leftovers
 *.log
 .DS_Store
+# Editor swap/backup files (can contain copies of config.php)
+*.swp
+*.swo
+.*.sw?
+*~
