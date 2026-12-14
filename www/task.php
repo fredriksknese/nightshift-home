@@ -12,7 +12,7 @@ try {
 }
 if (!$t) {
     http_response_code(404);
-    page_head('Not on the roster · Nightshift@Home');
+    page_head('Not on the roster · Nightshift');
     echo '<main class="wrap" style="padding:140px 0"><span class="eyebrow">404</span><h2 style="margin-top:20px">Not on<br>the roster.</h2><p class="lede" style="margin-top:24px"><a href="/#roster">Back to tonight\'s roster</a></p></main>';
     page_foot();
     exit;
@@ -30,7 +30,7 @@ $lease   = q("SELECT volunteer, claimed_at, expires_at FROM leases WHERE task_id
 $outcomeLabel = ['delivered' => 'Delivered', 'partial' => 'Delivered a part, handed off', 'plan' => 'Split into parts', 'blocked' => 'Flagged for a human', 'failed' => 'Tried, gave it back', 'released' => 'Gave it back untouched',
     'reviewed' => 'Reviewed', 'merged' => 'Merged by the maintainer', 'changes' => 'Maintainer asked for changes', 'rejected' => 'Rejected by the maintainer'];
 
-page_head("$ref · {$t['title']} · Nightshift@Home", mb_substr($t['body'], 0, 200));
+page_head("$ref · {$t['title']} · Nightshift", mb_substr($t['body'], 0, 200));
 ?>
 <main>
 <section class="task-hero">

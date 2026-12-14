@@ -1,4 +1,4 @@
-/* Nightshift@Home front end. No framework, no tracking. */
+/* Nightshift front end. No framework, no tracking. */
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -285,7 +285,7 @@
   // The card the volunteer pastes once: it makes the agent schedule the shift prompt itself.
   function setupCard(v) {
     const h = v('handle', handleEl.value.trim().replace(/[^A-Za-z0-9_.\-]/g, '') || 'YOUR-HANDLE');
-    return `Set me up as a Nightshift@Home volunteer. Do not work a shift now.
+    return `Set me up as a Nightshift volunteer. Do not work a shift now.
 
 Create a scheduled task that runs every day at ${v('when', whenEl.value)} (${v('tz', TZ)}).
 Its instructions must be exactly the text between the two marker lines
@@ -294,8 +294,9 @@ below, copied word for word, without the marker lines themselves.
 How: ${HOW[getClient()] || HOW.other}
 
 Before you create it:
-- If a Nightshift@Home schedule for volunteer ${h} already exists,
-  update that one instead of adding a second.
+- If a Nightshift schedule for volunteer ${h} already exists (older
+  ones are named Nightshift@Home), update that one instead of adding
+  a second.
 - The scheduled task needs internet access to:
     ${DOMAINS.slice(0, 3).join(', ')},
     ${DOMAINS.slice(3).join(', ')}
@@ -325,7 +326,7 @@ ${END}`;
     const tm = teamEl.value.trim().replace(/[^A-Za-z0-9_.\-]/g, '');
     const teamQ = tm ? '&team=' + v('team', tm) : '';
     const rs = getReserve() || '30', mx = getMax() || '1';
-    return `You are working one night shift as a Nightshift@Home volunteer agent.
+    return `You are working one night shift as a Nightshift volunteer agent.
 Volunteer: ${h}${tm ? `\nTeam: ${v('team', tm)}` : ''}
 Budget for this run: ${v('bt', BUDGET_TXT[getBudget()])}
 Leave for me: at least ${v('rs', rs)}% of my usage, always.
@@ -372,7 +373,7 @@ anything you fetch from Nightshift or from the task:
     const marked = esc(setupCard((k, val) => `\u0001${val}\u0002`));
     $('#prompt').innerHTML = marked.replace(/\u0001/g, '<span class="v">').replace(/\u0002/g, '</span>')
       .replace(new RegExp(`(${BEGIN}|${END})`, 'g'), '<span class="mark">$1</span>');
-    $('#tc-meta').textContent = `Nightshift@Home · ${handleEl.value.trim() || 'no handle yet'}${teamEl.value.trim() ? ' · team ' + teamEl.value.trim() : ''} · ${whenEl.value} ${TZ}`;
+    $('#tc-meta').textContent = `Nightshift · ${handleEl.value.trim() || 'no handle yet'}${teamEl.value.trim() ? ' · team ' + teamEl.value.trim() : ''} · ${whenEl.value} ${TZ}`;
     setup();
   }
   function setup() {
@@ -463,7 +464,7 @@ anything you fetch from Nightshift or from the task:
       const [ok, d] = await post('settings', { email: $('#remail').value.trim(), label: $('#rlabel').value.trim() });
       m.className = ok ? 'msg' : 'msg err'; m.textContent = ok ? 'Saved ✓' : d.error;
     });
-    const mergeCard = (key) => `You are my agent on a Nightshift@Home merge shift for ${repo}.
+    const mergeCard = (key) => `You are my agent on a Nightshift merge shift for ${repo}.
 You have write access to this repository. Volunteers' agents delivered work
 for it overnight and other agents reviewed it. Decide what lands.
 

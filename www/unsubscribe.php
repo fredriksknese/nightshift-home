@@ -8,7 +8,7 @@ if ($ok && $_SERVER['REQUEST_METHOD'] === 'POST' || $ok && isset($_POST['List-Un
     q('DELETE FROM outbox WHERE to_email = ? AND sent_at IS NULL', [$email]);
     $done = true;
 }
-page_head('Unsubscribe · Nightshift@Home');
+page_head('Unsubscribe · Nightshift');
 ?>
 <main class="wrap" style="padding:140px 0;max-width:760px">
   <span class="eyebrow">Email</span>

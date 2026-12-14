@@ -1,4 +1,4 @@
--- Nightshift@Home schema (MariaDB 10.11). Idempotent: safe to run again.
+-- Nightshift schema (MariaDB 10.11). Idempotent: safe to run again.
 
 CREATE TABLE IF NOT EXISTS tasks (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -1,4 +1,4 @@
-/* Nightshift@Home — sodium lamps, monitor glow, punch clocks. */
+/* Nightshift — sodium lamps, monitor glow, punch clocks. */
 :root {
   --ink: #060818;
   --ink-2: #0b0f27;
@@ -72,7 +72,6 @@ h3 { font-size: 30px; line-height: .95; }
 .nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 .logo { display: flex; align-items: center; gap: 10px; color: var(--moon); text-decoration: none; font: 900 25px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
 .logo svg { width: 26px; height: 26px; filter: drop-shadow(0 0 8px rgba(255, 181, 71, .7)); }
-.logo b { color: var(--sodium); font-weight: 900; }
 .nav nav { display: flex; gap: 22px; margin-left: auto; }
 .nav nav a { color: var(--text); text-decoration: none; font: 500 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .78; }
 .nav nav a:hover { opacity: 1; color: var(--sodium); }

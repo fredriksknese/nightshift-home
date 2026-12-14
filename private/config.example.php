@@ -27,7 +27,7 @@ return [
             'user'       => 'janitor@example.com',
             'pass'       => 'change-me',
             'from_email' => 'janitor@example.com',
-            'from_name'  => 'Nightshift@Home',
+            'from_name'  => 'Nightshift',
             'reply_to'   => '',
         ],
     ],
@@ -41,7 +41,7 @@ return [
     ],
 
     'app' => [
-        'name'     => 'Nightshift@Home',
+        'name'     => 'Nightshift',
         'base_url' => '',      // e.g. https://nightshift-home.com once HTTPS works; empty = from the request
         'debug'    => false,
     ],

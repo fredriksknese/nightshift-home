@@ -36,7 +36,7 @@ function page_head(string $title, string $desc = ''): void
 <body>
 <header class="nav">
   <div class="wrap">
-    <a class="logo" href="/"><?= moon_logo() ?><span>Nightshift<b>@</b>Home</span></a>
+    <a class="logo" href="/"><?= moon_logo() ?><span>Nightshift</span></a>
     <nav aria-label="Main">
       <a href="/#how">How it works</a>
       <a href="/#roster">Roster</a>

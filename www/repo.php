@@ -28,7 +28,7 @@ $verified = $r && $r['verified_at'];
 $badgeUrl = "$B/badge/repo/$repo.svg";
 $badgeMd = "[![night shift]($badgeUrl)]($B/repo/$repo)";
 
-page_head("$repo · Nightshift@Home");
+page_head("$repo · Nightshift");
 ?>
 <main>
 <section class="task-hero">

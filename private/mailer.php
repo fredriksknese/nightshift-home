@@ -35,7 +35,7 @@ function queue_mail(string $to, string $subject, string $body): void
     if ($n >= 30) {
         return;
     }
-    $body .= "\n\n-- \nNightshift@Home · " . base_url() . "\nStop these emails: " . unsub_url($to) . "\n";
+    $body .= "\n\n-- \nNightshift · " . base_url() . "\nStop these emails: " . unsub_url($to) . "\n";
     q('INSERT INTO outbox (to_email, subject, body) VALUES (?, ?, ?)', [$to, mb_substr($subject, 0, 200), $body]);
 }
 
@@ -154,7 +154,7 @@ function smtp_send(string $to, string $subject, string $body): ?string
         $cmd('DATA', [354]);
         $headers = [
             'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
-            'From: ' . mb_encode_mimeheader($c['from_name'] ?: 'Nightshift@Home', 'UTF-8', 'Q') . " <$from>",
+            'From: ' . mb_encode_mimeheader($c['from_name'] ?: 'Nightshift', 'UTF-8', 'Q') . " <$from>",
             "To: <$to>",
             'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8', 'Q'),
             'Message-ID: <' . bin2hex(random_bytes(12)) . "@$host>",

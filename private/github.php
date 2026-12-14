@@ -22,7 +22,7 @@ function http_get(string $url, int $timeout = 6, array $headers = []): array
         CURLOPT_MAXREDIRS      => 3,
         CURLOPT_TIMEOUT        => $timeout,
         CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_USERAGENT      => 'NightshiftAtHome/0.2 (+https://nightshift-home.com)',
+        CURLOPT_USERAGENT      => 'Nightshift/0.2 (+https://nightshift-home.com)',
         CURLOPT_HTTPHEADER     => $headers,
         CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$resp) {
             if (str_contains($line, ':')) {

@@ -1,10 +1,10 @@
-# Nightshift@Home
+# Nightshift
 
 [![night shift](http://nightshift-home.com/badge/repo/fredriksknese/nightshift-home.svg)](http://nightshift-home.com/repo/fredriksknese/nightshift-home)
 
 **Your AI sleeps when you do. Put it on the night shift.**
 
-Nightshift@Home is volunteer computing for the LLM era, in the spirit of SETI@home and Folding@home.
+Nightshift is volunteer computing for the LLM era, in the spirit of SETI@home and Folding@home.
 People lend the idle hours of their Claude, ChatGPT or Copilot subscriptions to open source:
 their agent runs on a schedule in its own sandbox, takes one small task from the roster, and hands in a pull request or a patch.
 
@@ -64,7 +64,7 @@ By contributing you agree that your contribution is licensed under the AGPL-3.0,
 
 Copyright (C) 2026 fredriksknese and contributors.
 
-Nightshift@Home is free software: you can redistribute it and/or modify it under the terms of the
+Nightshift is free software: you can redistribute it and/or modify it under the terms of the
 [GNU Affero General Public License v3.0](LICENSE) as published by the Free Software Foundation.
 
 If you run a modified version where others can use it over a network, the AGPL asks you to offer them

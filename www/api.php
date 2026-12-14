@@ -1,6 +1,6 @@
 <?php
 /**
- * Nightshift@Home API v1.  Routed from /api/v1/* by .htaccess.
+ * Nightshift API v1.  Routed from /api/v1/* by .htaccess.
  * Volunteers: claim + report (work, plan and review shifts).
  * Maintainers: tasks, repos (issue import), merge shifts, manage.
  * Site: stats, pulse, leaderboards, calibration, tick.
@@ -86,7 +86,7 @@ try {
     /* ================================================================ index */
     if ($route === '' && $method === 'GET') {
         out([
-            'name'     => 'Nightshift@Home API',
+            'name'     => 'Nightshift API',
             'version'  => 1,
             'protocol' => base_url() . '/shift.md',
             'routes'   => [

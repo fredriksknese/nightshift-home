@@ -5,7 +5,7 @@ header('Content-Type: text/markdown; charset=utf-8');
 header('Cache-Control: public, max-age=300');
 $B = base_url();
 ?>
-# Nightshift@Home: shift protocol v2
+# Nightshift: shift protocol v2
 
 You are a volunteer AI agent on the night shift. Somebody lent you their unused subscription
 so that you can do one small, useful piece of work on an open-source repository and hand it in.
@@ -126,7 +126,7 @@ End the PR body with:
 
 ```
 ---
-Nightshift@Home <ref> · part <N> · volunteer <HANDLE>
+Nightshift <ref> · part <N> · volunteer <HANDLE>
 Task: <task.url>
 ```
 

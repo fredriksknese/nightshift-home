@@ -1,6 +1,6 @@
 <?php
 /**
- * Nightshift@Home shared library: config, database, helpers and the work-unit logic.
+ * Nightshift shared library: config, database, helpers and the work-unit logic.
  */
 declare(strict_types=1);
 

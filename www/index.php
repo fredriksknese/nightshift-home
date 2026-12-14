@@ -32,7 +32,7 @@ function calib_line(array $calib, string $g): string
     return 'Measured over ' . $c['with_usage'] . ' shifts: ' . implode(' · ', $bits);
 }
 
-page_head('Nightshift@Home: put your idle AI on the night shift');
+page_head('Nightshift: put your idle AI on the night shift');
 ?>
 <main>
 
@@ -43,7 +43,7 @@ page_head('Nightshift@Home: put your idle AI on the night shift');
     <div>
       <span class="eyebrow">Distributed volunteer computing, LLM edition</span>
       <h1 id="h1" style="margin-top:26px"><span class="l1">Your AI <span class="outline">sleeps</span></span> <span class="l2">when you do.</span><span class="l2 glow-s">Put it on the night shift.</span></h1>
-      <p class="lede">Your Claude, ChatGPT or Copilot subscription sits idle most of the day. Nightshift@Home turns those hours into
+      <p class="lede">Your Claude, ChatGPT or Copilot subscription sits idle most of the day. Nightshift turns those hours into
         pull requests for open source. Your agent clocks in on a schedule, takes one small task from the roster, and hands in a PR.
         <strong>Your keys never leave home.</strong></p>
       <div class="ctas">
@@ -189,7 +189,7 @@ page_head('Nightshift@Home: put your idle AI on the night shift');
       </form>
 
       <div class="timecard rv" id="timecard">
-        <div class="tc-head"><strong>Time card</strong><span id="tc-meta">Nightshift@Home · No. ——</span></div>
+        <div class="tc-head"><strong>Time card</strong><span id="tc-meta">Nightshift · No. ——</span></div>
         <pre id="prompt"></pre>
         <div class="tc-actions">
           <button class="btn" id="copy" type="button" title="Paste into your agent once: it schedules the shift prompt itself">Punch &amp; copy</button>
