@@ -18,6 +18,13 @@ const REVIEW_LEASE_MIN = 60;
 const MERGE_LEASE_MIN  = 60;
 const MAX_REVIEW_ROUNDS = 2;
 const BUDGETS = ['small' => ['S'], 'medium' => ['S', 'M', 'L'], 'large' => ['S', 'M', 'L']];
+// The owner's subscription comes first. A run's budget is a hard ceiling, not a target.
+const BUDGET_MINUTES = ['small' => 20, 'medium' => 45, 'large' => 90];
+const STOP_STARTING_PCT = 50;   // no new work after half the run budget
+const HAND_IN_BY_PCT = 75;      // deliver (partial if need be) by three quarters
+const DEFAULT_RESERVE_PCT = 30; // share of the owner's usage the agent never touches
+const DEFAULT_MAX_SHIFTS = 2;   // per 24 h, when the prompt does not say
+const COOLDOWN_HOURS = 12;      // after a shift that nearly used up its budget
 const STATUSES = ['pending', 'queued', 'claimed', 'review', 'done', 'split', 'blocked', 'cancelled'];
 
 require __DIR__ . '/github.php';
@@ -459,6 +466,33 @@ function team_board(int $n = 8): array
 {
     return q('SELECT team, COUNT(*) AS members, SUM(points) AS points, SUM(deliveries) AS deliveries FROM volunteers
               WHERE team IS NOT NULL GROUP BY team ORDER BY points DESC, deliveries DESC LIMIT ' . $n)->fetchAll();
+}
+
+/* ------------------------------------------------------------------ usage guard rails */
+
+/**
+ * Decide how much work a volunteer may take right now, from their own recent reports.
+ * Returns ['ok' => bool, 'sizes' => [...], 'note' => string|null, 'shifts_today' => int].
+ */
+function usage_guard(string $handle, array $sizes, int $maxShifts): array
+{
+    $today = (int)q("SELECT COUNT(*) FROM leases WHERE volunteer = ? AND kind <> 'merge' AND claimed_at > UTC_TIMESTAMP() - INTERVAL 1 DAY", [$handle])->fetchColumn();
+    if ($today >= $maxShifts) {
+        return ['ok' => false, 'sizes' => [], 'shifts_today' => $today,
+            'note' => "Daily cap reached ($today of $maxShifts shifts in 24 h). The rest of today's usage belongs to your owner. Stop now."];
+    }
+    $recent = q("SELECT budget_pct, created_at > UTC_TIMESTAMP() - INTERVAL ? HOUR AS fresh FROM reports
+                 WHERE volunteer = ? AND budget_pct IS NOT NULL AND created_at > UTC_TIMESTAMP() - INTERVAL 7 DAY
+                 ORDER BY id DESC LIMIT 3", [COOLDOWN_HOURS, $handle])->fetchAll();
+    if ($recent && (int)$recent[0]['budget_pct'] >= 95 && $recent[0]['fresh']) {
+        return ['ok' => false, 'sizes' => [], 'shifts_today' => $today,
+            'note' => 'Your last shift used nearly all of its budget. Nightshift is giving this subscription a night off (' . COOLDOWN_HOURS . ' h). Stop now.'];
+    }
+    if (count($recent) >= 2 && array_sum(array_column($recent, 'budget_pct')) / count($recent) >= HAND_IN_BY_PCT) {
+        return ['ok' => true, 'sizes' => array_values(array_intersect($sizes, ['S'])), 'shifts_today' => $today,
+            'note' => 'Your recent shifts ran close to their budget, so you only get catnaps until they come back under ' . HAND_IN_BY_PCT . '%.'];
+    }
+    return ['ok' => true, 'sizes' => $sizes, 'note' => null, 'shifts_today' => $today];
 }
 
 /* ------------------------------------------------------------------ calibration */

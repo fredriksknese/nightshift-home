@@ -231,6 +231,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--s
 .size p { color: var(--mute); margin: 0; font-size: 15px; }
 .size .measured { display: block; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); font: 500 11.5px/1.5 var(--mono); color: var(--screen); position: relative; z-index: 1; }
 .size .big-letter { position: absolute; right: -12px; bottom: -48px; font: 900 220px/1 var(--display); color: rgba(196, 214, 255, .04); pointer-events: none; }
+.guards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 28px; }
+.guards > div { background: var(--ink-2); padding: 22px 22px 24px; }
+.guards b { display: block; font: 900 44px/1 var(--display); color: var(--mint); margin-bottom: 10px; }
+.guards span { color: var(--mute); font-size: 14.5px; }
 .relay { margin-top: 56px; display: grid; grid-template-columns: repeat(7, auto); align-items: center; justify-content: start; gap: 14px; font: 500 13px/1.3 var(--mono); overflow-x: auto; padding-bottom: 6px; }
 .relay .node { border: 1px solid var(--line-2); padding: 12px 14px; border-radius: 3px; background: var(--ink-2); white-space: nowrap; }
 .relay .node b { color: var(--sodium); font-weight: 500; display: block; font-size: 11px; letter-spacing: .1em; }
@@ -361,7 +365,7 @@ footer .cols a:hover { color: var(--sodium); }
   .stop::before { left: -30px; top: 40px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .stat { border-bottom: 1px solid var(--line); }
-  .sizes { grid-template-columns: 1fr; }
+  .sizes, .guards { grid-template-columns: 1fr; }
   .row { grid-template-columns: 90px 1fr; }
   .row .repo, .row .chip, .row.th { display: none; }
   .timecard { padding: 30px 22px 30px 50px; transform: none; }
