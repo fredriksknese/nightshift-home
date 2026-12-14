@@ -72,6 +72,32 @@ function yml_value(string $yml, string $key): ?string
     return null;
 }
 
+/**
+ * Start (or restart) registration of a public GitHub repo for issue import.
+ * Returns the verify code for .nightshift.yml and a new repo key (shown once, stored hashed).
+ * @throws InvalidArgumentException for input the caller should report back
+ */
+function register_repo(string $input, ?string $handle, ?string $email): array
+{
+    $repo = parse_repo($input) ?? throw new InvalidArgumentException('repo must be a GitHub repository, like https://github.com/owner/name');
+    [$code, $g] = gh_api("/repos/$repo");
+    if ($code === 404) {
+        throw new InvalidArgumentException("GitHub has no public repository $repo.");
+    }
+    if ($code === 200 && is_array($g)) {
+        if (!empty($g['private'])) {
+            throw new InvalidArgumentException('Only public repositories for now.');
+        }
+        $repo = $g['full_name'] ?? $repo;
+    }
+    $verify = 'ns-' . strtolower(token(9));
+    $key = 'nsk_' . token(24);
+    q('INSERT INTO repos (repo, pending_code, pending_key_hash, pending_email, pending_handle) VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE pending_code = VALUES(pending_code), pending_key_hash = VALUES(pending_key_hash),
+       pending_email = VALUES(pending_email), pending_handle = VALUES(pending_handle)', [$repo, $verify, sha($key), $email, $handle]);
+    return ['repo' => $repo, 'verify_code' => $verify, 'repo_key' => $key];
+}
+
 /* ------------------------------------------------------------------ issue import */
 
 function sync_due_repos(int $max): int

@@ -10,3 +10,6 @@ PUBLISHING.md
 *.swo
 .*.sw?
 *~
+
+# Repo keys for my own repos on the roster (secrets)
+.nightshift-keys.json

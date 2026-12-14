@@ -631,24 +631,13 @@ try {
         if (!rate_ok('repo:' . ip_hash(), 10, 86400)) {
             fail('Too many registrations today.', 429);
         }
-        $repo  = parse_repo($in['repo'] ?? null) ?? fail('repo must be a GitHub repository, like https://github.com/owner/name');
         $who   = isset($in['handle']) && $in['handle'] !== '' ? (clean_handle($in['handle']) ?? fail('handle: letters, digits, _ . -')) : null;
         $email = isset($in['email']) && $in['email'] !== '' ? (clean_email($in['email']) ?? fail('That email address does not look right.')) : null;
-        [$code, $g] = gh_api("/repos/$repo");
-        if ($code === 404) {
-            fail("GitHub has no public repository $repo.");
+        try {
+            ['repo' => $repo, 'verify_code' => $code, 'repo_key' => $key] = register_repo((string)($in['repo'] ?? ''), $who, $email);
+        } catch (InvalidArgumentException $ex) {
+            fail($ex->getMessage());
         }
-        if ($code === 200 && is_array($g)) {
-            if (!empty($g['private'])) {
-                fail('Only public repositories for now.');
-            }
-            $repo = $g['full_name'] ?? $repo;
-        }
-        $code = 'ns-' . strtolower(token(9));
-        $key  = 'nsk_' . token(24);
-        q('INSERT INTO repos (repo, pending_code, pending_key_hash, pending_email, pending_handle) VALUES (?, ?, ?, ?, ?)
-           ON DUPLICATE KEY UPDATE pending_code = VALUES(pending_code), pending_key_hash = VALUES(pending_key_hash),
-           pending_email = VALUES(pending_email), pending_handle = VALUES(pending_handle)', [$repo, $code, sha($key), $email, $who]);
         [$o, $n] = explode('/', $repo);
         out([
             'ok'          => true,
