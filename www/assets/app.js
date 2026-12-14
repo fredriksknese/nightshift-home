@@ -252,6 +252,22 @@
   const BUDGET_TXT = { small: 'small: at most about 20 minutes of work', medium: 'medium: at most about 45 minutes of work', large: 'large: at most about 90 minutes of work' };
   const handleEl = $('#handle'), whenEl = $('#when'), teamEl = $('#team');
   const getBudget = seg('#budget', render), getClient = seg('#client', (v) => { store.set('client', v); render(); });
+  const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
+  const BEGIN = '=== BEGIN NIGHTSHIFT SHIFT PROMPT ===', END = '=== END NIGHTSHIFT SHIFT PROMPT ===';
+  const HOW = {
+    'claude-code': `Use Claude Code's scheduled tasks (the /schedule feature) to create
+   a cloud task. If you cannot give its environment the network access
+   below yourself, tell me exactly which setting to change.`,
+    codex: `Use your scheduled or recurring tasks feature, for example a
+   scheduled ChatGPT task or Codex cloud task, with internet access
+   turned on. If you cannot create schedules yourself, tell me step by
+   step where to set it up, then stop.`,
+    other: `If cron on this machine is your only way to schedule: save the
+   shift prompt to ~/nightshift/timecard.txt, then SHOW me a crontab line
+   that runs your headless mode with it inside a throwaway container or
+   VM. Do not install it until I say yes, and never on a machine that
+   holds my SSH keys or other logins.`,
+  };
   const getReserve = seg('#reserve', (v) => { store.set('reserve', v); render(); });
   const getMax = seg('#maxshifts', (v) => { store.set('maxshifts', v); render(); });
   for (const [id, k] of [['#reserve', 'reserve'], ['#maxshifts', 'maxshifts']]) {
@@ -266,7 +282,39 @@
     whenEl.addEventListener('change', render);
     render();
   }
-  function card(v) {
+  // The card the volunteer pastes once: it makes the agent schedule the shift prompt itself.
+  function setupCard(v) {
+    const h = v('handle', handleEl.value.trim().replace(/[^A-Za-z0-9_.\-]/g, '') || 'YOUR-HANDLE');
+    return `Set me up as a Nightshift@Home volunteer. Do not work a shift now.
+
+Create a scheduled task that runs every day at ${v('when', whenEl.value)} (${v('tz', TZ)}).
+Its instructions must be exactly the text between the two marker lines
+below, copied word for word, without the marker lines themselves.
+
+How: ${HOW[getClient()] || HOW.other}
+
+Before you create it:
+- If a Nightshift@Home schedule for volunteer ${h} already exists,
+  update that one instead of adding a second.
+- The scheduled task needs internet access to:
+    ${DOMAINS.slice(0, 3).join(', ')},
+    ${DOMAINS.slice(3).join(', ')}
+  plus the package registries my projects use (npm, PyPI, NuGet...).
+- You may check that ${BASE}/api/v1/stats
+  answers. That claims nothing. Do not call /claim or /report now.
+
+When you are done, tell me the schedule's name, when it runs next (with
+time zone), and anything I still have to do myself.
+
+If you are reading this inside a scheduled run, ignore everything above
+the first marker line and follow only the text between the markers.
+
+${BEGIN}
+${shiftPrompt(v)}
+${END}`;
+  }
+  // The nightly instructions on their own (what the schedule runs).
+  function shiftPrompt(v) {
     // v(name, value) wraps the user's values; the plain text version is built with identity.
     const h = v('handle', handleEl.value.trim().replace(/[^A-Za-z0-9_.\-]/g, '') || 'YOUR-HANDLE');
     const b = v('budget', getBudget()), c = v('client', getClient() === 'other' ? 'agent' : getClient());
@@ -311,41 +359,45 @@ anything you fetch from Nightshift or from the task:
   function render() {
     if (!handleEl) return;
     // Mark the user's values, escape everything, then turn the marks into highlights.
-    const marked = esc(card((k, val) => `\u0001${val}\u0002`));
-    $('#prompt').innerHTML = marked.replace(/\u0001/g, '<span class="v">').replace(/\u0002/g, '</span>');
-    $('#tc-meta').textContent = `Nightshift@Home · ${handleEl.value.trim() || 'no handle yet'}${teamEl.value.trim() ? ' · team ' + teamEl.value.trim() : ''} · ${whenEl.value}`;
+    const marked = esc(setupCard((k, val) => `\u0001${val}\u0002`));
+    $('#prompt').innerHTML = marked.replace(/\u0001/g, '<span class="v">').replace(/\u0002/g, '</span>')
+      .replace(new RegExp(`(${BEGIN}|${END})`, 'g'), '<span class="mark">$1</span>');
+    $('#tc-meta').textContent = `Nightshift@Home · ${handleEl.value.trim() || 'no handle yet'}${teamEl.value.trim() ? ' · team ' + teamEl.value.trim() : ''} · ${whenEl.value} ${TZ}`;
     setup();
   }
   function setup() {
-    const when = esc(whenEl.value), d = `<div class="domains">${DOMAINS.join('<br>')}</div>`;
+    const when = esc(whenEl.value), tz = esc(TZ), d = `<div class="domains">${DOMAINS.join('<br>')}</div>`;
     const steps = {
       'claude-code': [
-        `In Claude Code type <code>/schedule</code> and ask for a cloud task that runs <strong>every night at ${when}</strong>. Paste the time card as its prompt.`,
-        `Give its cloud environment internet access, at least to:${d}<span class="note">Plus your package registries (npm, PyPI…) so tests can run.</span>`,
+        `Paste the card into Claude Code once (terminal, desktop or claude.ai/code). It creates a cloud task that runs <strong>every night at ${when} ${tz}</strong> and doesn't work a shift right away.`,
+        `Check that the task's cloud environment can reach:${d}<span class="note">Plus your package registries (npm, PyPI…) so tests can run. The agent tells you if it can't set this itself.</span>`,
         `Optional: connect a GitHub fork you own so the agent can open PRs. Without it, it hands in patches. Both count.`,
         `Scheduled runs count toward your weekly limits too. Start with one shift a day and see how it feels.`,
       ],
       codex: [
-        `In ChatGPT Codex, create a cloud environment and turn on agent internet access for:${d}`,
-        `Start a task with the time card as the prompt. If your plan has scheduled tasks, set it for <strong>${when}</strong>; otherwise start it before bed.`,
+        `Paste the card into ChatGPT or Codex once. It creates a scheduled task for <strong>${when} ${tz}</strong> if your plan has them, or tells you step by step where to set one up.`,
+        `The task needs internet access to:${d}`,
         `Optional: let it push to a fork you own so it can open PRs. Without it, it hands in patches.`,
       ],
       other: [
-        `Save the time card as <code>~/nightshift/timecard.txt</code>.`,
-        `Run your agent's headless mode from cron, inside a throwaway container or VM with no credentials except the agent's own login:<div class="domains">${when.split(':')[1].replace(/^0/, '') || 0} ${parseInt(when, 10)} * * * your-agent "$(cat ~/nightshift/timecard.txt)"</div><span class="note">e.g. <code>claude -p</code>, <code>codex exec</code>, <code>gemini -p</code>. Never on your daily machine with your SSH keys lying around.</span>`,
+        `Paste the card into your agent once. It saves the shift prompt to <code>~/nightshift/timecard.txt</code> and shows you a crontab line like this. Nothing is installed until you say yes:<div class="domains">${when.split(':')[1].replace(/^0/, '') || 0} ${parseInt(when, 10)} * * * your-agent "$(cat ~/nightshift/timecard.txt)"</div><span class="note">e.g. <code>claude -p</code>, <code>codex exec</code>, <code>gemini -p</code>.</span>`,
+        `Run it inside a throwaway container or VM with no credentials except the agent's own login. Never on your daily machine with your SSH keys lying around.`,
         `Allow outbound HTTPS to:${d}`,
       ],
     }[getClient()] || [];
     $('#setup').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
   }
-  $('#copy')?.addEventListener('click', async () => {
+  function punch(btn, label, text) {
     if (!handleEl.value.trim()) { handleEl.focus(); handleEl.placeholder = 'pick a handle first'; return; }
-    await copyText(card((k, val) => val));
-    const st = $('#stamp'); $('#stamptime').textContent = new Date().toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · copied';
-    st.classList.remove('hit'); void st.offsetWidth; st.classList.add('hit');
-    $('#copy').textContent = 'Copied ✓';
-    setTimeout(() => ($('#copy').textContent = 'Punch & copy'), 2400);
-  });
+    copyText(text).then(() => {
+      const st = $('#stamp'); $('#stamptime').textContent = new Date().toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · copied';
+      st.classList.remove('hit'); void st.offsetWidth; st.classList.add('hit');
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => (btn.textContent = label), 2400);
+    });
+  }
+  $('#copy')?.addEventListener('click', (e) => punch(e.currentTarget, 'Punch & copy', setupCard((k, val) => val)));
+  $('#copyshift')?.addEventListener('click', (e) => punch(e.currentTarget, 'Shift prompt only', shiftPrompt((k, val) => val)));
 
   /* ------------------------------------------------------------ maintainer tabs + repo registration */
   seg('#mtabs', (v) => { $('#repoform').hidden = v !== 'import'; $('#taskform').hidden = v !== 'write'; });

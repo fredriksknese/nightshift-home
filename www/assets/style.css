@@ -206,6 +206,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--s
 .timecard pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 400 13.5px/22px var(--mono); color: var(--paper-ink);
   background-image: repeating-linear-gradient(to bottom, transparent 0 21px, rgba(42, 33, 22, .1) 21px 22px); }
 .timecard pre .v { background: rgba(255, 125, 31, .25); padding: 0 2px; border-radius: 2px; }
+.timecard pre .mark { font-weight: 700; letter-spacing: .03em; background: rgba(42, 33, 22, .1); padding: 0 4px; border-radius: 2px; }
 .tc-actions { display: flex; gap: 12px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
 .tc-actions .btn { --b: var(--paper-ink); background: var(--paper-ink); color: var(--paper); box-shadow: none; }
 .tc-actions .btn.ghost { background: transparent; color: var(--paper-ink); }
