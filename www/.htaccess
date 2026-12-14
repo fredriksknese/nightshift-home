@@ -1,0 +1,18 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^boot\.php$ - [F,L]
+RewriteRule ^api/v1/(.*)$ api.php?r=$1 [QSA,L]
+RewriteRule ^task/([0-9]+)/?$ task.php?id=$1 [QSA,L]
+RewriteRule ^shift\.md$ shift.php [QSA,L]
+RewriteRule ^repo/([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+)/?$ repo.php?o=$1&n=$2 [QSA,L]
+RewriteRule ^badge/(repo|volunteer|team)/(.+)\.svg$ badge.php?type=$1&id=$2 [QSA,L]
+RewriteRule ^unsubscribe/?$ unsubscribe.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header set X-Content-Type-Options "nosniff"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

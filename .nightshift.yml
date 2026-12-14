@@ -1,0 +1,6 @@
+# Nightshift@Home: this repo works its own night shift.
+verify: ns-flquq32gp8s2
+label: nightshift
+test: php -l on every changed .php file; node --check www/assets/app.js
+avoid: ["private/config.php", "PUBLISHING.md"]
+notes: PHP 8.4 + MariaDB, no framework, no build step. Keep the look (Big Shoulders / IBM Plex, sodium amber, monitor cyan). Small PRs.

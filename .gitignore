@@ -1,0 +1,7 @@
+# Secrets: never commit
+private/config.php
+# Deployment details for the maintainer's host
+PUBLISHING.md
+# Local leftovers
+*.log
+.DS_Store
