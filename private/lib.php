@@ -80,7 +80,7 @@ function base_url(): string
         return rtrim($fixed, '/');
     }
     if (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) {
-        return 'http://nightshift-home.com';
+        return 'https://nightshift-home.com';
     }
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
