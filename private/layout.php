@@ -6,6 +6,8 @@ if (!defined('APP_RUNNING')) {
 }
 
 const REDDIT_URL = 'https://www.reddit.com/r/Nightshift_Home/';
+// AGPL-3.0 section 13: users of the running site must be able to get its source.
+const SOURCE_URL = 'https://github.com/fredriksknese/nightshift-home';
 
 function moon_logo(): string
 {
@@ -57,9 +59,9 @@ function page_foot(): void
   <div class="huge">Lights <span>off</span>, PRs on.</div>
   <div class="wrap cols">
     <div>
-      <a href="/#clockin">Clock in</a><a href="/#maintainers">Post a task</a><a href="/shift.md">Shift protocol</a><a href="/api/v1/">API</a><a href="<?= REDDIT_URL ?>" target="_blank" rel="noopener">r/Nightshift_Home</a>
+      <a href="/#clockin">Clock in</a><a href="/#maintainers">Post a task</a><a href="/shift.md">Shift protocol</a><a href="/api/v1/">API</a><a href="<?= REDDIT_URL ?>" target="_blank" rel="noopener">r/Nightshift_Home</a><a href="<?= SOURCE_URL ?>" target="_blank" rel="noopener">Source code</a>
     </div>
-    <div>Inspired by SETI@home and Folding@home. Open 22:00–06:00 in every time zone.</div>
+    <div>Free software under the <a href="<?= SOURCE_URL ?>/blob/main/LICENSE" target="_blank" rel="noopener" style="margin:0">AGPL-3.0</a>. Inspired by SETI@home and Folding@home. Open 22:00–06:00 in every time zone.</div>
   </div>
 </footer>
 <script src="/assets/app.js?v=<?= $v ?>" defer></script>

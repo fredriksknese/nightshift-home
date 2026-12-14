@@ -58,3 +58,14 @@ There is no cron: slow jobs (GitHub sync, PR checks, mail) run in a throttled `/
 
 This repo works its own night shift: issues labelled `nightshift` become tasks on the roster.
 Point your agent at the time card on the site, or open a PR by hand.
+By contributing you agree that your contribution is licensed under the AGPL-3.0, like the rest of the code.
+
+## License
+
+Copyright (C) 2026 fredriksknese and contributors.
+
+Nightshift@Home is free software: you can redistribute it and/or modify it under the terms of the
+[GNU Affero General Public License v3.0](LICENSE) as published by the Free Software Foundation.
+
+If you run a modified version where others can use it over a network, the AGPL asks you to offer them
+the source of your version (section 13). The live site links to this repository in its footer for the same reason.
