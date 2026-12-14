@@ -508,17 +508,25 @@ function median(array $xs): ?float
     return $n % 2 ? (float)$xs[intdiv($n, 2)] : ($xs[$n / 2 - 1] + $xs[$n / 2]) / 2;
 }
 
-/** How big work units really are, from the usage agents report. Cached for 10 minutes. */
-function calibration(bool $fresh = false): array
+/**
+ * How big work units really are, from the usage agents report. Cached for 10 minutes.
+ * With $repo (owner/name), only reports on that repository's tasks count.
+ */
+function calibration(bool $fresh = false, ?string $repo = null): array
 {
-    $cached = kv_get('calibration');
-    if (!$fresh && $cached && !kv_throttle('calibration_fresh', 600)) {
+    // kv keys are VARCHAR(60) and repo names can be longer, so per-repo keys use a hash.
+    $key = $repo === null ? 'calibration' : 'calib_' . substr(hash('sha256', $repo), 0, 32);
+    $cached = kv_get($key);
+    if (!$fresh && $cached && !kv_throttle($key . '_fresh', 600)) {
         return json_decode($cached, true) ?: [];
     }
     $out = [];
-    $groups = ['S' => "kind = 'work' AND size = 'S' AND outcome <> 'plan'", 'M' => "kind = 'work' AND size = 'M' AND outcome <> 'plan'", 'L' => "outcome = 'plan'", 'review' => "kind = 'review'"];
+    $groups = ['S' => "r.kind = 'work' AND r.size = 'S' AND r.outcome <> 'plan'", 'M' => "r.kind = 'work' AND r.size = 'M' AND r.outcome <> 'plan'", 'L' => "r.outcome = 'plan'", 'review' => "r.kind = 'review'"];
     foreach ($groups as $g => $where) {
-        $rows = q("SELECT outcome, minutes, budget_pct, tokens FROM reports WHERE $where AND outcome <> 'released' ORDER BY id DESC LIMIT 300")->fetchAll();
+        $rows = $repo === null
+            ? q("SELECT r.outcome, r.minutes, r.budget_pct, r.tokens FROM reports r WHERE $where AND r.outcome <> 'released' ORDER BY r.id DESC LIMIT 300")->fetchAll()
+            : q("SELECT r.outcome, r.minutes, r.budget_pct, r.tokens FROM reports r JOIN tasks t ON t.id = r.task_id
+                 WHERE $where AND r.outcome <> 'released' AND t.repo = ? ORDER BY r.id DESC LIMIT 300", [$repo])->fetchAll();
         $n = count($rows);
         $finished = count(array_filter($rows, fn($r) => in_array($r['outcome'], ['delivered', 'plan', 'reviewed'], true)));
         $out[$g] = [
@@ -530,7 +538,7 @@ function calibration(bool $fresh = false): array
             'finish_rate'    => $n ? round($finished / $n, 2) : null,
         ];
     }
-    kv_set('calibration', json_encode($out));
+    kv_set($key, json_encode($out));
     return $out;
 }
 

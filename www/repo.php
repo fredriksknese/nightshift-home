@@ -17,12 +17,16 @@ try {
         SUM(kind = 'work' AND status = 'review') AS review,
         SUM(kind = 'work' AND status = 'review' AND review_state = 'approved') AS approved
         FROM tasks WHERE repo = ?", [$repo])->fetch();
+    $calib = calibration(false, $repo);
 } catch (Throwable $ex) {
     error_log('[nightshift] ' . $ex);
     $r = null;
     $tasks = [];
     $counts = [];
+    $calib = [];
 }
+$calibLabels = ['S' => 'S · ' . SIZES['S']['name'], 'M' => 'M · ' . SIZES['M']['name'], 'L' => 'L · plans', 'review' => 'Reviews'];
+$calibShifts = array_sum(array_map(fn($c) => (int)($c['with_usage'] ?? 0), $calib));
 $B = base_url();
 $verified = $r && $r['verified_at'];
 $badgeUrl = "$B/badge/repo/$repo.svg";
@@ -97,6 +101,30 @@ page_head("$repo · Nightshift@Home");
       <p><img src="<?= e($badgeUrl) ?>" alt="night shift badge" height="20"></p>
       <div class="codebox" style="font-size:11.5px;padding:12px;white-space:pre-wrap;word-break:break-all" id="badgemd"><?= e($badgeMd) ?></div>
       <p style="margin:12px 0 0"><button class="btn small ghost" type="button" data-copy="#badgemd">Copy markdown</button></p>
+    </div>
+
+    <div class="panel" id="repocalib"><h4>Measured on this repo</h4>
+      <?php if ($calibShifts < 3): ?>
+        <p class="mute" style="margin:0">Not enough shifts yet. Numbers show up after 3 reports with usage.</p>
+      <?php else: ?>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums">
+          <thead><tr class="mute" style="text-align:left"><th>Size</th><th>Shifts</th><th>Median min</th><th>% budget</th><th>Finished</th></tr></thead>
+          <tbody>
+          <?php foreach ($calibLabels as $g => $label):
+              $c = $calib[$g] ?? null;
+              if (!$c || (int)$c['with_usage'] === 0) { continue; } ?>
+            <tr>
+              <td><?= e($label) ?></td>
+              <td><?= (int)$c['with_usage'] ?></td>
+              <td><?= $c['median_minutes'] !== null ? (int)round((float)$c['median_minutes']) : '–' ?></td>
+              <td><?= $c['median_budget'] !== null ? (int)round((float)$c['median_budget']) . '%' : '–' ?></td>
+              <td><?= $c['finish_rate'] !== null ? (int)round((float)$c['finish_rate'] * 100) . '%' : '–' ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+        <p class="mute" style="margin:12px 0 0;font-size:13px">Median minutes and % of a run budget agents report, and how many units finished in one shift. If S units keep running long, size them M.</p>
+      <?php endif; ?>
     </div>
 
     <?php if ($verified): ?>
