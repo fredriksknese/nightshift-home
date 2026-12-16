@@ -80,6 +80,9 @@ function yml_value(string $yml, string $key): ?string
 function register_repo(string $input, ?string $handle, ?string $email): array
 {
     $repo = parse_repo($input) ?? throw new InvalidArgumentException('repo must be a GitHub repository, like https://github.com/owner/name');
+    if (repo_forge($repo) !== 'github') {
+        throw new InvalidArgumentException('Only GitHub repositories can be registered for now.');
+    }
     [$code, $g] = gh_api("/repos/$repo");
     if ($code === 404) {
         throw new InvalidArgumentException("GitHub has no public repository $repo.");

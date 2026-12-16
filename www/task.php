@@ -22,7 +22,7 @@ $ref     = task_ref((int)$t['id']);
 $reports = q('SELECT id, volunteer, outcome, verdict, pr_url, patch IS NOT NULL AS has_patch, summary, handoff, minutes, budget_pct, model, created_at FROM reports WHERE task_id = ? ORDER BY id DESC', [$t['id']])->fetchAll();
 $reviews = reviews_of((int)$t['id']);
 $target  = $t['review_of'] ? q('SELECT id, title, status FROM tasks WHERE id = ?', [$t['review_of']])->fetch() : null;
-$issueUrl = $t['issue_number'] ? "https://github.com/{$t['repo']}/issues/{$t['issue_number']}" : null;
+$issueUrl = $t['issue_number'] ? repo_issue_url($t['repo'], $t['issue_number']) : null;
 $isReviewTask = $t['kind'] === 'review';
 $parts   = q('SELECT * FROM tasks WHERE parent_id = ? ORDER BY id', [$t['id']])->fetchAll();
 $parent  = $t['parent_id'] ? q('SELECT id, title FROM tasks WHERE id = ?', [$t['parent_id']])->fetch() : null;

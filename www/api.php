@@ -71,7 +71,7 @@ function task_brief(array $t): array
         'title'        => $t['title'],
         'instructions' => $t['body'],
         'acceptance'   => $t['acceptance'],
-        'issue_url'    => $t['issue_number'] ? "https://github.com/{$t['repo']}/issues/{$t['issue_number']}" : null,
+        'issue_url'    => $t['issue_number'] ? repo_issue_url($t['repo'], $t['issue_number']) : null,
         'url'          => base_url() . '/task/' . (int)$t['id'],
     ];
 }
@@ -228,7 +228,7 @@ try {
             'ref'         => task_ref((int)$t['id']),
             'kind'        => $kind,
             'repo'        => $t['repo'],
-            'clone_url'   => 'https://github.com/' . $t['repo'] . '.git',
+            'clone_url'   => repo_clone_url($t['repo']),
             'title'       => $t['title'],
             'instructions' => $t['body'],
             'acceptance'  => $t['acceptance'],
@@ -250,7 +250,7 @@ try {
             $task += [
                 'part'      => $part,
                 'branch'    => strtolower(task_ref((int)$t['id'])) . '-p' . $part,
-                'issue_url' => $t['issue_number'] ? "https://github.com/{$t['repo']}/issues/{$t['issue_number']}" : ($parent && $parent['issue_number'] ? "https://github.com/{$parent['repo']}/issues/{$parent['issue_number']}" : null),
+                'issue_url' => $t['issue_number'] ? repo_issue_url($t['repo'], $t['issue_number']) : ($parent && $parent['issue_number'] ? repo_issue_url($parent['repo'], $parent['issue_number']) : null),
                 'handoff'   => $t['handoff'],
                 'builds_on' => builds_on($t),
                 'parent'    => $parent ? task_brief($parent) : null,
@@ -303,7 +303,7 @@ try {
         if ($prUrl !== null && !is_pr_url($prUrl)) {
             fail('pr_url must look like https://github.com/OWNER/REPO/pull/123');
         }
-        if ($prUrl !== null && preg_match('~^https://github\.com/([^/]+/[^/]+)/pull/~', $prUrl, $m) && strcasecmp($m[1], $t['repo']) !== 0) {
+        if ($prUrl !== null && !is_pr_url($prUrl, $t['repo'])) {
             fail("pr_url must be a pull request on {$t['repo']}. Open it from your fork against {$t['repo']}, not inside the fork.");
         }
         if ($patch !== null) {

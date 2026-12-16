@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   parent_id           INT UNSIGNED NULL,          -- set when a planning shift split a big task
   after_id            INT UNSIGNED NULL,          -- sequential parts: claimable once this task is in review/done
-  repo                VARCHAR(140) NOT NULL,      -- owner/name on GitHub
+  repo                VARCHAR(140) NOT NULL,      -- canonical id, see private/forge.php (widened below)
   title               VARCHAR(200) NOT NULL,
   body                TEXT NOT NULL,              -- instructions (markdown)
   acceptance          TEXT NULL,                  -- definition of done
@@ -146,3 +146,7 @@ CREATE TABLE IF NOT EXISTS kv (
 
 ALTER TABLE repos ADD COLUMN IF NOT EXISTS pending_email VARCHAR(200) NULL;
 ALTER TABLE repos ADD COLUMN IF NOT EXISTS pending_handle VARCHAR(40) NULL;
+
+-- Canonical repo ids are longer for GitLab subgroups and Codeberg ("gitlab.com/group/sub/name").
+ALTER TABLE tasks MODIFY COLUMN repo VARCHAR(255) NOT NULL;
+ALTER TABLE repos MODIFY COLUMN repo VARCHAR(255) NOT NULL;

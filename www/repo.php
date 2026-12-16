@@ -50,7 +50,7 @@ page_head("$repo · Nightshift");
       <?php else: ?>
         <span class="led s-pending">Not registered</span>
       <?php endif; ?>
-      <a href="https://github.com/<?= e($repo) ?>" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="<?= e(repo_web_url($repo)) ?>" target="_blank" rel="noopener"><?= e(repo_forge_name($repo)) ?> ↗</a>
       <img src="<?= e($badgeUrl) ?>" alt="night shift badge" height="20">
     </div>
   </div>
