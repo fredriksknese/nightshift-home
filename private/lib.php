@@ -27,6 +27,7 @@ const DEFAULT_MAX_SHIFTS = 2;   // per 24 h, when the prompt does not say
 const COOLDOWN_HOURS = 12;      // after a shift that nearly used up its budget
 const STATUSES = ['pending', 'queued', 'claimed', 'review', 'done', 'split', 'blocked', 'cancelled'];
 
+require __DIR__ . '/forge.php';
 require __DIR__ . '/github.php';
 require __DIR__ . '/mailer.php';
 
@@ -132,22 +133,6 @@ function clean_email(mixed $s): ?string
 {
     $s = is_string($s) ? trim($s) : '';
     return $s !== '' && strlen($s) <= 200 && filter_var($s, FILTER_VALIDATE_EMAIL) ? $s : null;
-}
-
-/** "https://github.com/owner/repo(.git)(/...)" or "owner/repo" -> "owner/repo" */
-function parse_repo(mixed $s): ?string
-{
-    $s = is_string($s) ? trim($s) : '';
-    if (preg_match('~^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+?)(?:\.git)?(?:/.*)?$~', $s, $m)
-        || preg_match('~^([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+)$~', $s, $m)) {
-        return $m[1] . '/' . $m[2];
-    }
-    return null;
-}
-
-function is_pr_url(?string $u): bool
-{
-    return (bool)preg_match('~^https://github\.com/[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+/pull/\d+(?:[/#?].*)?$~', (string)$u);
 }
 
 function clip(mixed $s, int $max): ?string
@@ -373,7 +358,7 @@ function public_task(array $t): array
         'after'        => $t['after_id'] ? task_ref((int)$t['after_id']) : null,
         'parts_done'   => (int)$t['parts_done'],
         'pr_url'       => $t['pr_url'],
-        'issue_url'    => $t['issue_number'] ? "https://github.com/{$t['repo']}/issues/{$t['issue_number']}" : null,
+        'issue_url'    => $t['issue_number'] ? repo_issue_url($t['repo'], $t['issue_number']) : null,
         'url'          => base_url() . '/task/' . (int)$t['id'],
         'created_at'   => $t['created_at'] . 'Z',
         'updated_at'   => $t['updated_at'] . 'Z',
