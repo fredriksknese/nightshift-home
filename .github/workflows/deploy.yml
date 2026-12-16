@@ -1,0 +1,77 @@
+# Publishes the site to the live host on every push to main (that is, every merged PR).
+# Host details and the SSH key live in the "production" environment's secrets,
+# which only the main branch may use.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits rather than cancelling a half-done upload.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.repository == 'fredriksknese/nightshift-home'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://nightshift-home.com/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+
+      - name: Lint
+        run: |
+          git ls-files -z '*.php' | xargs -0 -n1 php -l
+          node --check www/assets/app.js
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      - name: Upload
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          DEST: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          # --checksum: only changed files are sent (checkout mtimes are always new).
+          # No --delete: the server's private/config.php must never be touched.
+          RSYNC="rsync -rtz --checksum --itemize-changes --chmod=D711,F644 -e 'ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'"
+          eval $RSYNC www/ "$HOST:$DEST/"
+          eval $RSYNC --exclude config.php --exclude config.example.php private/ "$HOST:$DEST/private/"
+
+      - name: Migrate database
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          DEST: ${{ secrets.DEPLOY_PATH }}
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$HOST" "php '$DEST/private/migrate.php'"
+
+      - name: Check the live site
+        run: |
+          sleep 5
+          code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+          site=$(code https://nightshift-home.com/)
+          secret=$(code https://nightshift-home.com/private/config.php)
+          echo "site: $site  private/config.php: $secret"
+          [ "$site" = 200 ] && [ "$secret" = 403 ]
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
