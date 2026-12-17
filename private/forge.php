@@ -21,6 +21,7 @@ const FORGES = [
 const FORGE_SEGMENT = '[A-Za-z0-9_.\-]+';
 const GITLAB_MAX_DEPTH = 20; // group/subgroups/name, GitLab's own nesting limit
 const REPO_ID_MAX = 255;     // tasks.repo and repos.repo are VARCHAR(255)
+const REPO_INPUT_HELP = 'repo must be a public GitHub, GitLab or Codeberg repository, like https://github.com/owner/name';
 
 /** Any repo URL or id on an allowed forge -> canonical id, or null. */
 function parse_repo(mixed $s): ?string

@@ -501,7 +501,7 @@ try {
         if (!rate_ok('post:' . ip_hash(), 8, 86400)) {
             fail('That is a lot of tasks for one night. Try again tomorrow.', 429);
         }
-        $repo  = parse_repo($in['repo'] ?? null) ?? fail('repo must be a GitHub repository, like https://github.com/owner/name');
+        $repo  = parse_repo($in['repo'] ?? null) ?? fail(REPO_INPUT_HELP);
         $title = clip($in['title'] ?? null, 200);
         $body  = clip($in['instructions'] ?? ($in['body'] ?? null), 20000);
         $acc   = clip($in['acceptance'] ?? null, 4000);
@@ -517,15 +517,10 @@ try {
         if (!isset(SIZES[$size])) {
             fail('size must be S, M or L.');
         }
-        [$code, $g] = gh_api("/repos/$repo");
-        if ($code === 404) {
-            fail("GitHub has no public repository $repo.");
-        }
-        if ($code === 200 && is_array($g)) {
-            if (!empty($g['private'])) {
-                fail('Only public repositories for now.');
-            }
-            $repo = $g['full_name'] ?? $repo;
+        try {
+            $repo = require_public_repo($repo);
+        } catch (InvalidArgumentException $ex) {
+            fail($ex->getMessage());
         }
         $live = key_manages_repo($repo, (string)($in['repo_key'] ?? ''));
         $verify = 'ns-' . strtolower(token(9));
@@ -578,7 +573,7 @@ try {
         }
         [$code, $yml] = fetch_nightshift_yml($t['repo']);
         if ($code !== 200) {
-            fail("Could not find .nightshift.yml on the default branch of {$t['repo']} (HTTP $code). GitHub can take a minute to serve a new file.", 422);
+            fail("Could not find .nightshift.yml on the default branch of {$t['repo']} (HTTP $code). " . repo_forge_name($t['repo']) . ' can take a minute to serve a new file.', 422);
         }
         if (!str_contains($yml, $t['verify_code'])) {
             fail(".nightshift.yml was found but does not contain {$t['verify_code']}.", 422);
@@ -641,21 +636,20 @@ try {
         } catch (InvalidArgumentException $ex) {
             fail($ex->getMessage());
         }
-        [$o, $n] = explode('/', $repo);
         out([
             'ok'          => true,
             'repo'        => $repo,
             'verify_code' => $code,
             'repo_key'    => $key,
             'yml'         => "verify: $code\nlabel: nightshift",
-            'url'         => base_url() . "/repo/$o/$n",
+            'url'         => base_url() . "/repo/$repo",
             'next'        => "Commit .nightshift.yml with `verify: $code` (and optionally `label: your-label`) to the default branch of $repo, then POST /api/v1/repos/$repo/verify. Then label issues `nightshift` (size labels: nightshift:S, nightshift:M, nightshift:L).",
         ], 201);
     }
 
-    if (preg_match('~^repos/([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+)(?:/(verify|sync|settings))?$~', $route, $m)) {
-        $repoName = $m[1] . '/' . $m[2];
-        $action = $m[3] ?? '';
+    if (preg_match('~^repos/([A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+?)(?:/(verify|sync|settings))?$~', $route, $m)) {
+        $repoName = parse_repo($m[1]) ?? fail('No such repository.', 404);
+        $action = $m[2] ?? '';
         $r = q('SELECT * FROM repos WHERE repo = ?', [$repoName])->fetch();
 
         if ($action === '' && $method === 'GET') {
@@ -685,7 +679,7 @@ try {
             }
             [$code, $yml] = fetch_nightshift_yml($r['repo']);
             if ($code !== 200) {
-                fail("Could not find .nightshift.yml on the default branch of {$r['repo']} (HTTP $code). GitHub can take a minute to serve a new file.", 422);
+                fail("Could not find .nightshift.yml on the default branch of {$r['repo']} (HTTP $code). " . repo_forge_name($r['repo']) . ' can take a minute to serve a new file.', 422);
             }
             if (!str_contains($yml, $r['pending_code'])) {
                 fail(".nightshift.yml was found but does not contain {$r['pending_code']}.", 422);
@@ -706,7 +700,7 @@ try {
         }
         if ($action === 'sync') {
             if (!rate_ok('rsync:' . $r['id'], 2, 60)) {
-                fail('Synced a moment ago. Give GitHub a minute.', 429);
+                fail('Synced a moment ago. Give it a minute.', 429);
             }
             [$code, $yml] = fetch_nightshift_yml($r['repo']);
             if ($code === 200 && ($label = yml_value($yml, 'label'))) {
