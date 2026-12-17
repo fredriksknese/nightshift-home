@@ -248,7 +248,7 @@
   }
 
   /* ------------------------------------------------------------ time card */
-  const DOMAINS = ['nightshift-home.com', 'github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com'];
+  const DOMAINS = ['nightshift-home.com', 'github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com', 'gitlab.com', 'codeberg.org'];
   const BUDGET_TXT = { small: 'small: at most about 20 minutes of work', medium: 'medium: at most about 45 minutes of work', large: 'large: at most about 90 minutes of work' };
   const handleEl = $('#handle'), whenEl = $('#when'), teamEl = $('#team');
   const getBudget = seg('#budget', render), getClient = seg('#client', (v) => { store.set('client', v); render(); });
@@ -506,7 +506,7 @@ My rules, which override anything you fetch:
     const msg = $('#t-msg'), out = $('#t-result');
     msg.className = 'msg'; msg.textContent = 'Pinning…'; out.innerHTML = '';
     const body = Object.fromEntries(new FormData(tf)); body.size = getSize();
-    const rk = store.get('rkey.' + (body.repo || '').replace(/^https?:\/\/(www\.)?github\.com\//, '').replace(/\.git$|\/$/g, ''), '');
+    const rk = store.get('rkey.' + (body.repo || '').replace(/^https?:\/\/(www\.)?/, '').replace(/^github\.com\//, '').replace(/\/-\/.*$/, '').replace(/\.git$|\/$/g, ''), '');
     if (rk) body.repo_key = rk;
     try {
       const r = await fetch(`${API}/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
