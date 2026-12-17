@@ -238,43 +238,93 @@ function acceptance_from_body(string $body): ?string
     return null;
 }
 
+/**
+ * Labelled issues of a repo on its forge, normalised to
+ * {number, title, body, state 'open'|'closed', completed, labels[] strings, url, is_pr}.
+ * @return array{0:int,1:?array,2:?string} code, issues (null on error), etag (GitHub only)
+ */
+function forge_fetch_issues(string $repo, string $label, ?string $etag): array
+{
+    $l = rawurlencode($label);
+    $forge = repo_forge($repo);
+    if ($forge === 'github') {
+        [$code, $list, $etag] = gh_api("/repos/$repo/issues?labels=$l&state=all&per_page=50&sort=updated&direction=desc", $etag);
+    } else {
+        $q = $forge === 'gitlab'
+            ? "/issues?labels=$l&state=all&per_page=50&order_by=updated_at&sort=desc"
+            : "/issues?labels=$l&state=all&type=issues&limit=50";
+        [$code, $body] = forge_api_raw($repo, forge_repo_api_path($repo) . $q);
+        $list = $code === 200 ? json_decode($body, true) : null;
+        $etag = null;
+    }
+    if ($code !== 200 || !is_array($list)) {
+        return [$code, null, $etag];
+    }
+    $out = [];
+    foreach ($list as $i) {
+        if (!is_array($i)) {
+            continue;
+        }
+        $state = (string)($i['state'] ?? '');
+        $closed = $state === 'closed';
+        $out[] = [
+            'number'    => (int)($forge === 'gitlab' ? ($i['iid'] ?? 0) : ($i['number'] ?? 0)),
+            'title'     => (string)($i['title'] ?? ''),
+            'body'      => (string)($forge === 'gitlab' ? ($i['description'] ?? '') : ($i['body'] ?? '')),
+            'state'     => $closed ? 'closed' : (in_array($state, ['open', 'opened'], true) ? 'open' : $state),
+            // Only GitHub tells "completed" from "not planned"; elsewhere a closed issue counts as completed.
+            'completed' => $closed && ($forge !== 'github' || ($i['state_reason'] ?? '') === 'completed'),
+            'labels'    => array_map(fn($x) => is_array($x) ? (string)($x['name'] ?? '') : (string)$x, (array)($i['labels'] ?? [])),
+            'url'       => (string)($forge === 'gitlab' ? ($i['web_url'] ?? '') : ($i['html_url'] ?? '')),
+            'is_pr'     => !empty($i['pull_request']),
+        ];
+    }
+    return [$code, $out, $etag];
+}
+
+/** Footer for an imported task body, with the closing keyword that works on that forge. */
+function issue_footer(string $repo, string $url, int $num): string
+{
+    return match (repo_forge($repo)) {
+        'gitlab'  => "\n\n---\nImported from GitLab issue: $url\nMention `Closes #$num` in your merge request description.",
+        'forgejo' => "\n\n---\nImported from Codeberg issue: $url\nMention `Fixes #$num` in your PR description.",
+        default   => "\n\n---\nImported from GitHub issue: $url\nMention `Fixes #$num` in your PR description.",
+    };
+}
+
 /** Import or update tasks from issues labelled with the repo's import label. Returns a short note. */
 function sync_repo(array $r): string
 {
     q('UPDATE repos SET last_sync = UTC_TIMESTAMP() WHERE id = ?', [$r['id']]);
-    if (repo_forge($r['repo']) !== 'github') {
-        $note = 'Issue import from ' . repo_forge_name($r['repo']) . ' is coming soon.';
-        q('UPDATE repos SET sync_note = ? WHERE id = ?', [$note, $r['id']]);
-        return $note;
-    }
     $label = $r['import_label'] ?: 'nightshift';
-    [$code, $issues, $etag] = gh_api("/repos/{$r['repo']}/issues?labels=" . rawurlencode($label) . '&state=all&per_page=50&sort=updated&direction=desc', $r['etag']);
+    [$code, $issues, $etag] = forge_fetch_issues($r['repo'], $label, $r['etag']);
     if ($code === 304) {
         q('UPDATE repos SET sync_note = ? WHERE id = ?', ['No changes since last look (' . gmdate('H:i') . ' UTC).', $r['id']]);
         return 'unchanged';
     }
-    if ($code !== 200 || !is_array($issues)) {
-        $note = $code === 403 || $code === 429 ? 'GitHub rate limit reached; will retry.' : "GitHub answered HTTP $code.";
+    if ($issues === null) {
+        $forge = repo_forge_name($r['repo']);
+        $note = $code === 403 || $code === 429 ? "$forge rate limit reached; will retry." : "$forge answered HTTP $code.";
         q('UPDATE repos SET sync_note = ? WHERE id = ?', [$note, $r['id']]);
         return $note;
     }
     $seen = [];
     $new = $upd = $closed = 0;
     foreach ($issues as $i) {
-        if (!is_array($i) || isset($i['pull_request'])) {
+        if ($i['is_pr'] || $i['number'] < 1) {
             continue;
         }
-        $num = (int)$i['number'];
+        $num = $i['number'];
         $seen[] = $num;
-        $title = mb_substr((string)$i['title'], 0, 200);
-        $raw = (string)($i['body'] ?? '');
+        $title = mb_substr($i['title'], 0, 200);
+        $raw = $i['body'];
         $body = mb_substr(trim($raw) !== '' ? $raw : '(No description. Read the issue and its comments.)', 0, 18000)
-            . "\n\n---\nImported from GitHub issue: {$i['html_url']}\nMention `Fixes #$num` in your PR description.";
-        $size = size_from_labels($i['labels'] ?? [], $label);
+            . issue_footer($r['repo'], $i['url'], $num);
+        $size = size_from_labels($i['labels'], $label);
         $acc = acceptance_from_body($raw);
         $t = q('SELECT * FROM tasks WHERE repo = ? AND issue_number = ? AND kind = \'work\' AND parent_id IS NULL ORDER BY id DESC LIMIT 1', [$r['repo'], $num])->fetch();
 
-        if (($i['state'] ?? '') === 'open') {
+        if ($i['state'] === 'open') {
             if (!$t) {
                 q("INSERT INTO tasks (repo, title, body, acceptance, size, status, verify_code, maintainer_key_hash, maintainer_handle, source, issue_number, notify_email)
                    VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, 'issue', ?, ?)",
@@ -292,7 +342,7 @@ function sync_repo(array $r): string
                 $upd++;
             }
         } elseif ($t) {
-            $completed = ($i['state_reason'] ?? '') === 'completed';
+            $completed = $i['completed'];
             if ($t['status'] === 'review' && $completed) {
                 set_task_done((int)$t['id'], 'closed');
                 $closed++;
