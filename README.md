@@ -47,6 +47,7 @@ Plain PHP 8.4 + MariaDB, no framework, no build step.
 | `private/forge.php` | Host allowlist, canonical repo ids, URL helpers |
 | `private/mailer.php` | Outbox + minimal SMTP client |
 | `private/schema.sql`, `private/migrate.php` | Idempotent schema; run `php private/migrate.php` |
+| `tools/smoke.php` | End-to-end smoke test of the API against a test database |
 
 ## Run it
 
@@ -55,6 +56,22 @@ Plain PHP 8.4 + MariaDB, no framework, no build step.
 3. Serve `www/` with Apache (`.htaccess` does the routing). `private/` must not be web-readable.
 
 There is no cron: slow jobs (GitHub sync, PR checks, mail) run in a throttled `/api/v1/tick` that page views and claims trigger.
+
+## Smoke test
+
+`tools/smoke.php` runs the main flows through the real API: post task, claim, partial, claim, plan,
+deliver, review (changes), fix, review (approve), merge shift, done. It prints PASS/FAIL per step and exits non-zero on failure.
+
+**It truncates every table** in the database named in `private/config.php`, so point that file at a throwaway database first.
+
+```
+php tools/smoke.php --yes-wipe                    # or set app.debug = true and drop the flag
+php tools/smoke.php --yes-wipe --repo=owner/name  # public repo the test task is posted for (default octocat/Hello-World)
+```
+
+It needs PHP 8.4 CLI with `pdo_mysql` and `curl`, a MariaDB the config can reach, and a non-default `app_secret`.
+It applies `private/schema.sql` itself and starts PHP's built-in server on a free `127.0.0.1` port.
+Deliveries are patches, so no pull request is looked up; posting the task asks GitHub once whether the repo is public.
 
 ## Contributing
 
