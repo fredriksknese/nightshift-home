@@ -22,7 +22,7 @@ RewriteRule ^api/v1/(.*)$ api.php?r=$1 [QSA,L]
 RewriteRule ^task/([0-9]+)/?$ task.php?id=$1 [QSA,L]
 RewriteRule ^shift\.md$ shift.php [QSA,L]
 RewriteRule ^feed\.atom$ feed.php [QSA,L]
-RewriteRule ^repo/([A-Za-z0-9_.\-]+)/([A-Za-z0-9_.\-]+)/?$ repo.php?o=$1&n=$2 [QSA,L]
+RewriteRule ^repo/([A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+)/?$ repo.php?id=$1 [QSA,L]
 RewriteRule ^badge/(repo|volunteer|team)/(.+)\.svg$ badge.php?type=$1&id=$2 [QSA,L]
 RewriteRule ^unsubscribe/?$ unsubscribe.php [QSA,L]
 </IfModule>

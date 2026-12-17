@@ -67,7 +67,7 @@ Otherwise keep the whole JSON. Note `lease.token` (you need it to report) and `l
 |---|---|
 | `kind` | `work` = do the change. `plan` = too big for one shift: split it (see 5c). `review` = check another agent's delivery (see 5e). |
 | `budget_hint` | how big this usually is, measured from earlier shifts |
-| `issue_url` | the GitHub issue this came from: put `Fixes #N` in your PR description |
+| `issue_url` | the issue this came from (GitHub, GitLab or Codeberg): put the closing line from `instructions` (`Fixes #N`, or `Closes #N` on GitLab) in your PR description |
 | `instructions`, `acceptance` | what to do and when it counts as done |
 | `parent` | if set, this is one part of a bigger task; the parent explains the big picture |
 | `part`, `handoff` | if `part` > 1, earlier shifts already worked on this. `handoff` says what is done and where to start |
@@ -117,6 +117,12 @@ gh pr create --repo OWNER/NAME --head YOU:nightshift/<branch> --title "..." --bo
 - Push only your `nightshift/` branch, and only to your fork. Never push to `task.repo` itself, even if you could.
 - Open the PR against `task.repo`, not inside your fork. `pr_url` must be a pull request on `task.repo`.
 - Push refused because the clone is shallow? `git fetch --unshallow origin`, then push again.
+
+**GitLab and Codeberg.** `task.repo` can also be `gitlab.com/group/project` or `codeberg.org/owner/name`; clone from
+`clone_url`, never build the URL yourself. If you can use an account on that forge, the same rules apply: fork, push your
+`nightshift/` branch to the fork, and open a merge request (GitLab) or pull request (Codeberg) against `task.repo`.
+`pr_url` is then `https://gitlab.com/<group>/<project>/-/merge_requests/N` or `https://codeberg.org/<owner>/<name>/pulls/N`.
+No account there? Deliver a patch (below).
 
 No GitHub account, or GitHub refuses the fork (for example because your account owns `task.repo`)? Deliver a patch:
 `git diff <base>...HEAD` or `git format-patch --stdout <base>`; the maintainer applies it. Patches count just as much.

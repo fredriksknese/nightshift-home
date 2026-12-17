@@ -20,6 +20,8 @@ const FORGES = [
 ];
 const FORGE_SEGMENT = '[A-Za-z0-9_.\-]+';
 const GITLAB_MAX_DEPTH = 20; // group/subgroups/name, GitLab's own nesting limit
+const REPO_ID_MAX = 255;     // tasks.repo and repos.repo are VARCHAR(255)
+const REPO_INPUT_HELP = 'repo must be a public GitHub, GitLab or Codeberg repository, like https://github.com/owner/name';
 
 /** Any repo URL or id on an allowed forge -> canonical id, or null. */
 function parse_repo(mixed $s): ?string
@@ -30,11 +32,11 @@ function parse_repo(mixed $s): ?string
     if (preg_match("~^(?:https?://)?(?:www\.)?github\.com/($seg)/($seg?)(?:\.git)?(?:/.*)?$~", $s, $m)
         || preg_match("~^($seg)/($seg)$~", $s, $m)) {
         // GitHub owners never contain dots, so "gitlab.com/x" is not a GitHub repo.
-        return isset(FORGES[strtolower($m[1])]) ? null : $m[1] . '/' . $m[2];
+        return isset(FORGES[strtolower($m[1])]) ? null : repo_id_fits($m[1] . '/' . $m[2]);
     }
     // Codeberg: owner/name, then anything (/issues/3, /pulls/4, ...).
     if (preg_match("~^(?:https?://)?(?:www\.)?codeberg\.org/($seg)/($seg?)(?:\.git)?(?:[/?#].*)?$~", $s, $m)) {
-        return forge_segments_ok([$m[1], $m[2]]) ? 'codeberg.org/' . $m[1] . '/' . $m[2] : null;
+        return forge_segments_ok([$m[1], $m[2]]) ? repo_id_fits('codeberg.org/' . $m[1] . '/' . $m[2]) : null;
     }
     // GitLab: any depth of groups; pages below a project start with "/-/".
     if (preg_match('~^(?:https?://)?(?:www\.)?gitlab\.com/(.+)$~', $s, $m)) {
@@ -45,9 +47,15 @@ function parse_repo(mixed $s): ?string
             || !preg_match('~^' . $seg . '(?:/' . $seg . ')+$~', $path)) {
             return null;
         }
-        return 'gitlab.com/' . $path;
+        return repo_id_fits('gitlab.com/' . $path);
     }
     return null;
+}
+
+/** The id if it fits the repo columns, else null (never truncate: that would name another repo). */
+function repo_id_fits(string $id): ?string
+{
+    return strlen($id) <= REPO_ID_MAX ? $id : null;
 }
 
 /** No empty, "." or ".." path segments: they would rewrite the URLs we build. */
@@ -129,9 +137,20 @@ function pr_repo_from_url(?string $u): ?string
         if ($f['forge'] !== 'github' && !forge_segments_ok(explode('/', $path))) {
             return null;
         }
-        return $f['forge'] === 'github' ? $path : $host . '/' . $path;
+        return repo_id_fits($f['forge'] === 'github' ? $path : $host . '/' . $path);
     }
     return null;
+}
+
+/** Number of a pull/merge request URL on an allowed forge, or null. */
+function pr_number_from_url(?string $u): ?int
+{
+    $repo = pr_repo_from_url($u);
+    if ($repo === null) {
+        return null;
+    }
+    $pr = preg_quote(FORGES[repo_host($repo)]['pr'], '~');
+    return preg_match("~/$pr/(\d+)(?:[/#?]|$)~", (string)$u, $m) ? (int)$m[1] : null;
 }
 
 /** Is this a pull/merge request URL (on $repo, when given)? */

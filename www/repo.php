@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/boot.php';
 
-$repo = parse_repo(($_GET['o'] ?? '') . '/' . ($_GET['n'] ?? ''));
+$repo = parse_repo($_GET['id'] ?? (($_GET['o'] ?? '') . '/' . ($_GET['n'] ?? '')));
 if (!$repo) {
     http_response_code(404);
     exit('Not found');

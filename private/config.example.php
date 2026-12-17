@@ -38,6 +38,9 @@ return [
         'app_secret'   => 'change-me',
         // Optional read-only GitHub token owned by the site (raises the API rate limit from 60/h):
         'github_token' => '',
+        // Optional read-only tokens for GitLab.com and Codeberg (raise their rate limits; each is sent only to its own host):
+        'gitlab_token'   => '',
+        'codeberg_token' => '',
     ],
 
     'app' => [
