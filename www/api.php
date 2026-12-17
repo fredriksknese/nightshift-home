@@ -301,7 +301,7 @@ try {
         ];
 
         if ($prUrl !== null && !is_pr_url($prUrl)) {
-            fail('pr_url must look like https://github.com/OWNER/REPO/pull/123');
+            fail('pr_url must look like https://github.com/OWNER/REPO/pull/123, https://gitlab.com/GROUP/PROJECT/-/merge_requests/123 or https://codeberg.org/OWNER/REPO/pulls/123');
         }
         if ($prUrl !== null && !is_pr_url($prUrl, $t['repo'])) {
             fail("pr_url must be a pull request on {$t['repo']}. Open it from your fork against {$t['repo']}, not inside the fork.");
@@ -395,7 +395,7 @@ try {
                     event('reviewed', "$vol reviewed $tref: " . ($verdict === 'approve' ? 'approved ✓' : 'changes requested, left for the maintainer'), (int)$target['id'], $vol);
                 }
                 touch_volunteer($vol, 0, 0, 2);
-                $after[] = [(int)$target['id'], $verdict, "Reviewer: $vol\n\n$summary" . ($prUrl ? "\n\nReview on GitHub: $prUrl" : '')];
+                $after[] = [(int)$target['id'], $verdict, "Reviewer: $vol\n\n$summary" . ($prUrl ? "\n\nReview on " . repo_forge_name((string)pr_repo_from_url($prUrl)) . ": $prUrl" : '')];
                 $msg = 'Review recorded. Clock out now.';
                 break;
 

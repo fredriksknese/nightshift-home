@@ -116,6 +116,38 @@ function forge_repo_info(string $repo): array
     return $out;
 }
 
+/**
+ * State of a pull/merge request on its forge: 'merged', 'closed' (unmerged), 'open', or null if unknown.
+ * GitHub /pulls/N, GitLab /merge_requests/:iid, Codeberg /pulls/N.
+ */
+function forge_pr_state(string $prUrl): ?string
+{
+    $repo = pr_repo_from_url($prUrl);
+    $n = $repo !== null ? pr_number_from_url($prUrl) : null;
+    if ($n === null) {
+        return null;
+    }
+    $forge = repo_forge($repo);
+    if ($forge === 'github') {
+        [$code, $pr] = gh_api("/repos/$repo/pulls/$n");
+    } else {
+        [$code, $body] = forge_api_raw($repo, forge_repo_api_path($repo) . ($forge === 'gitlab' ? '/merge_requests/' : '/pulls/') . $n);
+        $pr = $code === 200 ? json_decode($body, true) : null;
+    }
+    if ($code !== 200 || !is_array($pr)) {
+        return null;
+    }
+    $merged = match ($forge) {
+        'github'  => !empty($pr['merged_at']),
+        'gitlab'  => ($pr['state'] ?? '') === 'merged',
+        default   => ($pr['merged'] ?? false) === true,
+    };
+    if ($merged) {
+        return 'merged';
+    }
+    return ($pr['state'] ?? '') === 'closed' ? 'closed' : 'open';
+}
+
 /** Fetch .nightshift.yml from the default branch. Returns [httpCode, text]. */
 function fetch_nightshift_yml(string $repo): array
 {
