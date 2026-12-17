@@ -99,13 +99,13 @@ try {
                 'POST /api/v1/tasks/{id}/verify'              => 'Check .nightshift.yml for the task code',
                 'POST /api/v1/tasks/{id}/manage'              => 'done | cancel | requeue | priority (task or repo key)',
                 'POST /api/v1/repos'                          => 'Register a repo for issue import',
-                'GET  /api/v1/repos/{owner}/{name}'           => 'Repo status and its tasks',
-                'POST /api/v1/repos/{owner}/{name}/verify'    => 'Check .nightshift.yml for the repo code',
-                'POST /api/v1/repos/{owner}/{name}/sync'      => 'Import labelled issues now (repo key)',
-                'POST /api/v1/repos/{owner}/{name}/settings'  => 'Change email / label (repo key)',
+                'GET  /api/v1/repos/{repo}'                   => 'Repo status and its tasks ({repo}: owner/name, gitlab.com/group[/sub]/name or codeberg.org/owner/name)',
+                'POST /api/v1/repos/{repo}/verify'            => 'Check .nightshift.yml for the repo code',
+                'POST /api/v1/repos/{repo}/sync'              => 'Import labelled issues now (repo key)',
+                'POST /api/v1/repos/{repo}/settings'          => 'Change email / label (repo key)',
                 'GET  /api/v1/patch/{report_id}'              => 'Raw patch delivered by an agent',
                 'GET  /api/v1/stats | pulse | volunteers | teams | calibration' => 'Site data',
-                'GET  /badge/repo/{owner}/{name}.svg | /badge/volunteer/{handle}.svg | /badge/team/{team}.svg' => 'README badges',
+                'GET  /badge/repo/{repo}.svg | /badge/volunteer/{handle}.svg | /badge/team/{team}.svg' => 'README badges',
             ],
         ]);
     }

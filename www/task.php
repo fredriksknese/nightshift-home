@@ -77,7 +77,7 @@ page_head("$ref · {$t['title']} · Nightshift", mb_substr($t['body'], 0, 200));
       <?php foreach ($reviews as $rv): ?>
       <li><span class="when"><time data-utc="<?= e($rv['created_at']) ?>Z"></time> · <?= e($rv['volunteer']) ?></span>
         <div class="what" style="color:<?= $rv['verdict'] === 'approve' ? 'var(--mint)' : 'var(--rose)' ?>"><?= $rv['verdict'] === 'approve' ? '✓ Approved' : '✎ Changes requested' ?>
-          <?php if ($rv['review_url']): ?> · <a href="<?= e($rv['review_url']) ?>" target="_blank" rel="noopener">on GitHub ↗</a><?php endif; ?></div>
+          <?php if ($rv['review_url']): ?> · <a href="<?= e($rv['review_url']) ?>" target="_blank" rel="noopener">on <?= e(repo_forge_name((string)(pr_repo_from_url($rv['review_url']) ?? $t['repo']))) ?> ↗</a><?php endif; ?></div>
         <div class="prose" style="font-size:15px"><?= e($rv['summary']) ?></div></li>
       <?php endforeach; ?>
     </ul>
