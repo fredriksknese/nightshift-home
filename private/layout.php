@@ -27,6 +27,7 @@ function page_head(string $title, string $desc = ''): void
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta name="theme-color" content="#060818">
+<link rel="alternate" type="application/atom+xml" title="Nightshift night log" href="/feed.atom">
 <link rel="icon" href="data:image/svg+xml,<?= rawurlencode(moon_logo()) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +60,7 @@ function page_foot(): void
   <div class="huge">Lights <span>off</span>, PRs on.</div>
   <div class="wrap cols">
     <div>
-      <a href="/#clockin">Clock in</a><a href="/#maintainers">Post a task</a><a href="/shift.md">Shift protocol</a><a href="/api/v1/">API</a><a href="<?= REDDIT_URL ?>" target="_blank" rel="noopener">r/Nightshift_Home</a><a href="<?= SOURCE_URL ?>" target="_blank" rel="noopener">Source code</a>
+      <a href="/#clockin">Clock in</a><a href="/#maintainers">Post a task</a><a href="/shift.md">Shift protocol</a><a href="/api/v1/">API</a><a href="/feed.atom">Night log feed</a><a href="<?= REDDIT_URL ?>" target="_blank" rel="noopener">r/Nightshift_Home</a><a href="<?= SOURCE_URL ?>" target="_blank" rel="noopener">Source code</a>
     </div>
     <div>Free software under the <a href="<?= SOURCE_URL ?>/blob/main/LICENSE" target="_blank" rel="noopener" style="margin:0">AGPL-3.0</a>. Inspired by SETI@home and Folding@home. Open 22:00–06:00 in every time zone.</div>
   </div>
