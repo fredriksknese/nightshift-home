@@ -142,6 +142,17 @@ function pr_repo_from_url(?string $u): ?string
     return null;
 }
 
+/** Number of a pull/merge request URL on an allowed forge, or null. */
+function pr_number_from_url(?string $u): ?int
+{
+    $repo = pr_repo_from_url($u);
+    if ($repo === null) {
+        return null;
+    }
+    $pr = preg_quote(FORGES[repo_host($repo)]['pr'], '~');
+    return preg_match("~/$pr/(\d+)(?:[/#?]|$)~", (string)$u, $m) ? (int)$m[1] : null;
+}
+
 /** Is this a pull/merge request URL (on $repo, when given)? */
 function is_pr_url(?string $u, ?string $repo = null): bool
 {

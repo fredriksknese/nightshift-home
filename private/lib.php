@@ -257,16 +257,10 @@ function refresh_reviews(int $limit = 4): int
                ORDER BY pr_checked_at IS NULL DESC, pr_checked_at LIMIT $limit")->fetchAll();
     foreach ($rows as $t) {
         q('UPDATE tasks SET pr_checked_at = UTC_TIMESTAMP() WHERE id = ?', [$t['id']]);
-        if (!preg_match('~github\.com/([^/]+)/([^/]+)/pull/(\d+)~', $t['pr_url'], $m)) {
-            continue;
-        }
-        [$code, $pr] = gh_api("/repos/{$m[1]}/{$m[2]}/pulls/{$m[3]}");
-        if ($code !== 200 || !is_array($pr)) {
-            continue;
-        }
-        if (!empty($pr['merged_at'])) {
+        $state = forge_pr_state((string)$t['pr_url']);
+        if ($state === 'merged') {
             set_task_done((int)$t['id'], 'merged');
-        } elseif (($pr['state'] ?? '') === 'closed') {
+        } elseif ($state === 'closed') {
             q("UPDATE tasks SET status = 'queued', attempts = attempts + 1,
                  handoff = CONCAT(COALESCE(handoff,''), '\n[Nightshift] Previous PR was closed without merging: ', ?, ' Read the review comments there before starting.')
                WHERE id = ?", [$t['pr_url'], $t['id']]);
