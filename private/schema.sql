@@ -103,6 +103,8 @@ ALTER TABLE reports ADD COLUMN IF NOT EXISTS size CHAR(1) NULL;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS kind VARCHAR(8) NULL;
 ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS team VARCHAR(40) NULL;
 ALTER TABLE volunteers ADD INDEX IF NOT EXISTS k_team (team);
+-- Optional volunteer passkey: SHA-256 of the key; once set, claims for the handle must carry it.
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS passkey_hash CHAR(64) NULL;
 
 CREATE TABLE IF NOT EXISTS repos (
   id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

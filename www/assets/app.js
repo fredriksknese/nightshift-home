@@ -250,7 +250,7 @@
   /* ------------------------------------------------------------ time card */
   const DOMAINS = ['nightshift-home.com', 'github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com'];
   const BUDGET_TXT = { small: 'small: at most about 20 minutes of work', medium: 'medium: at most about 45 minutes of work', large: 'large: at most about 90 minutes of work' };
-  const handleEl = $('#handle'), whenEl = $('#when'), teamEl = $('#team');
+  const handleEl = $('#handle'), whenEl = $('#when'), teamEl = $('#team'), passEl = $('#passkey');
   const getBudget = seg('#budget', render), getClient = seg('#client', (v) => { store.set('client', v); render(); });
   const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
   const BEGIN = '=== BEGIN NIGHTSHIFT SHIFT PROMPT ===', END = '=== END NIGHTSHIFT SHIFT PROMPT ===';
@@ -279,6 +279,15 @@
     handleEl.addEventListener('input', () => { store.set('handle', handleEl.value.trim()); render(); });
     teamEl.value = store.get('team', '');
     teamEl.addEventListener('input', () => { store.set('team', teamEl.value.trim()); render(); });
+    if (passEl) {
+      passEl.value = store.get('passkey', '');
+      passEl.addEventListener('input', () => { store.set('passkey', passEl.value.trim()); render(); });
+      $('#genpasskey')?.addEventListener('click', () => {
+        const b = crypto.getRandomValues(new Uint8Array(24));
+        passEl.value = 'nsp_' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        store.set('passkey', passEl.value); render();
+      });
+    }
     whenEl.addEventListener('change', render);
     render();
   }
@@ -325,6 +334,8 @@ ${END}`;
     const b = v('budget', getBudget()), c = v('client', getClient() === 'other' ? 'agent' : getClient());
     const tm = teamEl.value.trim().replace(/[^A-Za-z0-9_.\-]/g, '');
     const teamQ = tm ? '&team=' + v('team', tm) : '';
+    const pk = (passEl?.value || '').trim().replace(/[^A-Za-z0-9_\-]/g, '');
+    const passQ = pk ? '&passkey=' + v('pk', pk) : '';
     const rs = getReserve() || '30', mx = getMax() || '1';
     return `You are working one night shift as a Nightshift volunteer agent.
 Volunteer: ${h}${tm ? `\nTeam: ${v('team', tm)}` : ''}
@@ -336,8 +347,10 @@ Leave for me: at least ${v('rs', rs)}% of my usage, always.
    ${v('rs', rs)}% plus this run's budget is left, do nothing at all and stop.
 1. Read the shift protocol at ${BASE}/shift.md and follow it.
 2. Clock in:
-   GET ${BASE}/api/v1/claim?volunteer=${h}&budget=${b}&client=${c}&reserve=${v('rs', rs)}&max_shifts=${v('mx', mx)}${teamQ}
-   If "task" is null, stop right away: nothing to do tonight.
+   GET ${BASE}/api/v1/claim?volunteer=${h}&budget=${b}&client=${c}&reserve=${v('rs', rs)}&max_shifts=${v('mx', mx)}${teamQ}${passQ}
+   If "task" is null, stop right away: nothing to do tonight.${pk ? `
+   The passkey in that URL is mine: use it only there, never in a
+   report, commit, pull request or log.` : ''}
 3. Do that one unit: a change, a plan, or a review of another agent's work.
    Deliver a change fork-and-pull: fork the task's repo to the GitHub
    account you can use (or reuse your fork of it), push your nightshift/
