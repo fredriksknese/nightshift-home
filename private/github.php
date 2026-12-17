@@ -1,8 +1,8 @@
 <?php
 /**
- * GitHub, read-only and public: PR status, .nightshift.yml, and importing labelled issues.
- * Works without any token. If config.php has tokens.github_token (a read-only token owned by
- * the site, never a volunteer's), it is used to raise the rate limit.
+ * Forges, read-only and public: PR status, .nightshift.yml, and importing labelled issues.
+ * Works without any token. If config.php has tokens.github_token / gitlab_token / codeberg_token
+ * (read-only tokens owned by the site, never a volunteer's), each is sent only to its own host.
  */
 declare(strict_types=1);
 
@@ -56,11 +56,95 @@ function gh_api(string $path, ?string $etag = null): array
     return [$code, $code === 200 ? json_decode($body, true) : null, $hd['etag'] ?? null];
 }
 
+/**
+ * Read-only API call to GitLab or Codeberg. The host comes from the fixed FORGES allowlist, never from input.
+ * An optional site token (tokens.gitlab_token / tokens.codeberg_token) is sent only to its own host.
+ * @return array{0:int,1:string} code, raw body
+ */
+function forge_api_raw(string $repo, string $path, int $timeout = 8): array
+{
+    $forge = repo_forge($repo);
+    $base = ['gitlab' => 'https://gitlab.com/api/v4', 'forgejo' => 'https://codeberg.org/api/v1'][$forge]
+        ?? throw new LogicException("forge_api_raw is not for $forge");
+    $tok = cfg()['tokens'][$forge === 'gitlab' ? 'gitlab_token' : 'codeberg_token'] ?? '';
+    $h = ['Accept: application/json'];
+    if ($tok !== '' && $tok !== 'change-me') {
+        // An Authorization header (not PRIVATE-TOKEN) so curl drops it if a redirect leaves the host.
+        $h[] = 'Authorization: ' . ($forge === 'gitlab' ? 'Bearer ' : 'token ') . $tok;
+    }
+    [$code, $body] = http_get($base . $path, $timeout, $h);
+    return [$code, $body];
+}
+
+/** API path of a project/repo: GitLab /projects/<urlencoded path>, Codeberg /repos/<owner>/<name>. */
+function forge_repo_api_path(string $repo): string
+{
+    $path = repo_path($repo);
+    return repo_forge($repo) === 'gitlab'
+        ? '/projects/' . rawurlencode($path)
+        : '/repos/' . implode('/', array_map('rawurlencode', explode('/', $path)));
+}
+
+/**
+ * Does $repo exist publicly on its forge?
+ * @return array{exists:?bool,public:?bool,repo:string,default_branch:?string,code:int}
+ *   exists/public are null when the forge could not be asked (rate limit, outage); repo is the canonical id with the forge's own casing.
+ */
+function forge_repo_info(string $repo): array
+{
+    $forge = repo_forge($repo);
+    if ($forge === 'github') {
+        [$code, $g] = gh_api("/repos/$repo");
+    } else {
+        [$code, $body] = forge_api_raw($repo, forge_repo_api_path($repo));
+        $g = $code === 200 ? json_decode($body, true) : null;
+    }
+    $out = ['exists' => null, 'public' => null, 'repo' => $repo, 'default_branch' => null, 'code' => $code];
+    if ($code === 404) {
+        $out['exists'] = false; // private repos also answer 404 to anonymous calls
+    } elseif ($code === 200 && is_array($g)) {
+        $name = (string)($forge === 'gitlab' ? ($g['path_with_namespace'] ?? '') : ($g['full_name'] ?? ''));
+        $out['exists'] = true;
+        $out['public'] = $forge === 'gitlab' ? ($g['visibility'] ?? '') === 'public' : empty($g['private']);
+        $out['default_branch'] = isset($g['default_branch']) ? (string)$g['default_branch'] : null;
+        // The forge's own spelling (or new name after a rename), kept on the same host.
+        $canon = $name !== '' ? parse_repo($forge === 'github' ? $name : repo_host($repo) . '/' . $name) : null;
+        if ($canon !== null) {
+            $out['repo'] = $canon;
+        }
+    }
+    return $out;
+}
+
 /** Fetch .nightshift.yml from the default branch. Returns [httpCode, text]. */
 function fetch_nightshift_yml(string $repo): array
 {
-    [$code, $body] = http_get("https://raw.githubusercontent.com/$repo/HEAD/.nightshift.yml?t=" . time(), 6);
+    switch (repo_forge($repo)) {
+        case 'github':
+            [$code, $body] = http_get("https://raw.githubusercontent.com/$repo/HEAD/.nightshift.yml?t=" . time(), 6);
+            break;
+        case 'gitlab':
+            $ref = forge_repo_info($repo)['default_branch'] ?? 'HEAD';
+            [$code, $body] = forge_api_raw($repo, forge_repo_api_path($repo) . '/repository/files/.nightshift.yml/raw?ref=' . rawurlencode($ref), 6);
+            break;
+        default: // forgejo: no ref means the default branch
+            [$code, $body] = forge_api_raw($repo, forge_repo_api_path($repo) . '/raw/.nightshift.yml', 6);
+    }
     return [$code, $code === 200 ? mb_substr($body, 0, 20000) : ''];
+}
+
+/** Shared check for registration and task posting. Throws with a message naming the right forge. */
+function require_public_repo(string $repo): string
+{
+    $info = forge_repo_info($repo);
+    $forge = repo_forge_name($repo);
+    if ($info['exists'] === false) {
+        throw new InvalidArgumentException("$forge has no public repository " . repo_path($repo) . '.');
+    }
+    if ($info['public'] === false) {
+        throw new InvalidArgumentException('Only public repositories for now.');
+    }
+    return $info['repo'];
 }
 
 /** Tiny reader for the flat keys we care about: `key: value`. Not a YAML parser. */
@@ -73,26 +157,14 @@ function yml_value(string $yml, string $key): ?string
 }
 
 /**
- * Start (or restart) registration of a public GitHub repo for issue import.
+ * Start (or restart) registration of a public GitHub, GitLab or Codeberg repo for issue import.
  * Returns the verify code for .nightshift.yml and a new repo key (shown once, stored hashed).
  * @throws InvalidArgumentException for input the caller should report back
  */
 function register_repo(string $input, ?string $handle, ?string $email): array
 {
-    $repo = parse_repo($input) ?? throw new InvalidArgumentException('repo must be a GitHub repository, like https://github.com/owner/name');
-    if (repo_forge($repo) !== 'github') {
-        throw new InvalidArgumentException('Only GitHub repositories can be registered for now.');
-    }
-    [$code, $g] = gh_api("/repos/$repo");
-    if ($code === 404) {
-        throw new InvalidArgumentException("GitHub has no public repository $repo.");
-    }
-    if ($code === 200 && is_array($g)) {
-        if (!empty($g['private'])) {
-            throw new InvalidArgumentException('Only public repositories for now.');
-        }
-        $repo = $g['full_name'] ?? $repo;
-    }
+    $repo = parse_repo($input) ?? throw new InvalidArgumentException(REPO_INPUT_HELP);
+    $repo = require_public_repo($repo);
     $verify = 'ns-' . strtolower(token(9));
     $key = 'nsk_' . token(24);
     q('INSERT INTO repos (repo, pending_code, pending_key_hash, pending_email, pending_handle) VALUES (?, ?, ?, ?, ?)
@@ -138,6 +210,11 @@ function acceptance_from_body(string $body): ?string
 function sync_repo(array $r): string
 {
     q('UPDATE repos SET last_sync = UTC_TIMESTAMP() WHERE id = ?', [$r['id']]);
+    if (repo_forge($r['repo']) !== 'github') {
+        $note = 'Issue import from ' . repo_forge_name($r['repo']) . ' is coming soon.';
+        q('UPDATE repos SET sync_note = ? WHERE id = ?', [$note, $r['id']]);
+        return $note;
+    }
     $label = $r['import_label'] ?: 'nightshift';
     [$code, $issues, $etag] = gh_api("/repos/{$r['repo']}/issues?labels=" . rawurlencode($label) . '&state=all&per_page=50&sort=updated&direction=desc', $r['etag']);
     if ($code === 304) {
