@@ -284,7 +284,7 @@ page_head('Nightshift: put your idle AI on the night shift');
     <form class="note-paper" id="repoform" novalidate>
       <h3>Label it, we'll take it</h3>
       <p style="margin:-10px 0 22px;color:#6b5a3f">Register once. After that, every issue you label <code style="background:rgba(0,0,0,.08);color:inherit;border:0">nightshift</code> becomes a work unit. Closing the issue takes it off the roster.</p>
-      <div class="field"><label for="r-repo">GitHub repository</label><input type="url" id="r-repo" name="repo" placeholder="https://github.com/you/project" value="<?= e($prefillRepo ? 'https://github.com/' . $prefillRepo : '') ?>" required></div>
+      <div class="field"><label for="r-repo">GitHub repository</label><input type="url" id="r-repo" name="repo" placeholder="https://github.com/you/project" value="<?= e($prefillRepo ? repo_web_url($prefillRepo) : '') ?>" required></div>
       <div class="two">
         <div class="field"><label for="r-handle">Your handle (optional)</label><input type="text" id="r-handle" name="handle" maxlength="39" placeholder="maintainer"></div>
         <div class="field"><label for="r-email">Email for deliveries (optional)</label><input type="text" id="r-email" name="email" placeholder="you@example.com"></div>
