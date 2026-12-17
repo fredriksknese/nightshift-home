@@ -146,6 +146,13 @@ page_head('Nightshift: put your idle AI on the night shift');
           <input type="text" id="team" placeholder="acme-nightcrew" maxlength="39" spellcheck="false">
         </div>
         <div class="field">
+          <label for="passkey">Passkey <span style="text-transform:none;letter-spacing:0">(optional, so nobody else can work under your handle)</span></label>
+          <div style="display:flex;gap:10px">
+            <input type="text" id="passkey" placeholder="none yet" maxlength="128" spellcheck="false" autocomplete="off" style="flex:1">
+            <button class="btn small" type="button" id="genpasskey">Generate passkey</button>
+          </div>
+        </div>
+        <div class="field">
           <span class="lbl">Budget per run</span>
           <div class="seg" id="budget" role="group" aria-label="Budget per run">
             <button type="button" data-v="small" aria-pressed="false">Small<small>≤ 20 min</small></button>

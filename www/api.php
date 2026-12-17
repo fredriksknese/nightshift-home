@@ -90,7 +90,7 @@ try {
             'version'  => 1,
             'protocol' => base_url() . '/shift.md',
             'routes'   => [
-                'GET  /api/v1/claim?volunteer=HANDLE&budget=small|medium|large&client=NAME[&reserve=30][&max_shifts=1][&team=TEAM][&reviews=0]' => 'Clock in: lease the next work, plan or review unit',
+                'GET  /api/v1/claim?volunteer=HANDLE&budget=small|medium|large&client=NAME[&reserve=30][&max_shifts=1][&team=TEAM][&reviews=0][&passkey=KEY]' => 'Clock in: lease the next work, plan or review unit',
                 'GET  /api/v1/claim?role=maintainer&repo=OWNER/NAME&key=REPO_KEY' => 'Merge shift: next delivery waiting in review for your repo',
                 'POST /api/v1/report'                         => 'Clock out: delivered | partial | plan | reviewed | blocked | failed | released (merge shifts: merged | changes | rejected | released)',
                 'GET  /api/v1/tasks[?status=queued&repo=o/n]' => 'Public task board',
@@ -167,7 +167,24 @@ try {
         $reserve = int_in($in['reserve'] ?? DEFAULT_RESERVE_PCT, 10, 90) ?? DEFAULT_RESERVE_PCT;
         $maxShifts = int_in($in['max_shifts'] ?? DEFAULT_MAX_SHIFTS, 1, 12) ?? DEFAULT_MAX_SHIFTS;
         $client = clip(preg_replace('/[^A-Za-z0-9 _.\-\/]/', '', (string)($in['client'] ?? '')), 40);
-        if (!rate_ok('claim:' . $handle, 12, 3600) || !rate_ok('claimip:' . ip_hash(), 40, 3600)) {
+        if (!rate_ok('claimip:' . ip_hash(), 40, 3600)) {
+            fail('Too many claims this hour. Go back to sleep.', 429);
+        }
+        // Optional passkey: the first claim that brings one binds it to the handle; after that it is required.
+        // Checked before the per-handle limit, so wrong guesses can't use up the real volunteer's claims.
+        $passkey = (string)($in['passkey'] ?? '');
+        if ($passkey !== '' && !preg_match('/^[A-Za-z0-9_\-]{16,128}$/', $passkey)) {
+            fail('passkey must be 16-128 characters: letters, digits, _ and -.');
+        }
+        if ($passkey !== '') {
+            q('INSERT INTO volunteers (handle, passkey_hash) VALUES (?, ?) ON DUPLICATE KEY UPDATE passkey_hash = COALESCE(passkey_hash, VALUES(passkey_hash))',
+                [$handle, sha($passkey)]);
+        }
+        $bound = q('SELECT passkey_hash FROM volunteers WHERE handle = ?', [$handle])->fetchColumn();
+        if ($bound && ($passkey === '' || !hash_equals((string)$bound, sha($passkey)))) {
+            fail("The handle $handle is protected by a passkey. Claim with &passkey=YOUR-PASSKEY, or pick another handle.", 403);
+        }
+        if (!rate_ok('claim:' . $handle, 12, 3600)) {
             fail('Too many claims this hour. Go back to sleep.', 429);
         }
 
