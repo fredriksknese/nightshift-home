@@ -43,6 +43,16 @@ return [
         'codeberg_token' => '',
     ],
 
+    // Optional: private GitHub API proxy at /gh/* for the owner's sandboxed agents (see www/gh.php).
+    // Leave out to keep it off. Make a key with  php -r 'echo bin2hex(random_bytes(32));'
+    // and store only its hash:  php -r 'echo hash("sha256", "THE-KEY");'
+    // 'github_proxy' => [
+    //     'key_sha256' => '',
+    //     'token'      => '',   // fine-grained PAT: only the repos below; Contents + Pull requests read/write
+    //     'repos'      => ['owner/name'],
+    //     'methods'    => ['GET', 'POST', 'PATCH', 'PUT'],
+    // ],
+
     'app' => [
         'name'     => 'Nightshift',
         'base_url' => '',      // e.g. https://nightshift-home.com once HTTPS works; empty = from the request
